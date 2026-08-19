@@ -1,0 +1,2410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PMID Simplifier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F3F5F0;
+  --paper-2:#EAEDE6;
+  --card:#FCFDFB;
+  --line:#D8DFD5;
+  --ink:#16211F;
+  --muted:#5B6D66;
+  --teal:#146356;
+  --teal-bg:#E3EEEA;
+  --gold:#B9812B;
+  --gold-bg:#F3EADA;
+  --plum:#7D3F63;
+  --plum-bg:#EFE4EA;
+  --rust:#A6501F;
+  --rust-bg:#F1E4DA;
+  --font-display:'Space Grotesk',system-ui,sans-serif;
+  --font-body:'Source Serif 4',Georgia,serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  color:var(--ink);
+  font-family:var(--font-body);
+  background-color:var(--paper);
+}
+main{max-width:900px;margin:auto;padding:44px 20px 70px}
+
+header{margin-bottom:30px}
+.eyebrow{
+  font-family:var(--font-mono);
+  font-size:12px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--teal);
+  display:flex;align-items:center;gap:10px;
+  margin-bottom:14px;
+}
+.eyebrow::before{
+  content:"";
+  width:9px;height:9px;border-radius:50%;
+  background:var(--teal);
+  flex:none;
+}
+.title-row{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.seal{
+  flex:none;width:50px;height:50px;border-radius:50%;
+  background:var(--ink);color:var(--paper);
+  font-family:var(--font-mono);font-weight:600;font-size:15px;
+  display:flex;align-items:center;justify-content:center;
+  letter-spacing:.02em;
+  box-shadow:0 2px 8px rgba(22,33,31,.12);
+  border:1.5px solid var(--ink);
+}
+h1{
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:40px;
+  letter-spacing:-1px;
+  margin:0;
+}
+.sub{
+  color:var(--muted);
+  line-height:1.65;
+  max-width:640px;
+  margin:16px 0 0;
+  font-size:17.5px;
+}
+
+.card{
+  background:var(--card);
+  border:1.5px solid var(--ink);
+  border-radius:5px;
+  padding:22px 24px;
+  margin:20px 0;
+  box-shadow:0 2px 10px rgba(22,33,31,.08);
+}
+
+.formCard{padding:20px 24px}
+.formLabel{
+  font-family:var(--font-mono);
+  font-size:11px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--muted);
+  display:block;
+  margin-bottom:8px;
+}
+.controls{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.field{display:flex;flex-direction:column;flex:1;min-width:220px}
+.field.select-field{flex:0 0 auto;min-width:170px}
+input,select{
+  font:15px/1.4 var(--font-mono);
+  border-radius:3px;
+  padding:11px 13px;
+  border:1px solid #c7d0c5;
+  background:#fff;
+  color:var(--ink);
+}
+input:focus,select:focus,button:focus-visible{
+  outline:2px solid var(--teal);
+  outline-offset:1px;
+  border-color:var(--teal);
+}
+button{
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:15px;
+  border-radius:3px;
+  padding:12px 20px;
+  border:1.5px solid var(--ink);
+  background:var(--ink);
+  color:var(--paper);
+  cursor:pointer;
+  box-shadow:0 2px 6px rgba(22,33,31,.18);
+  transition:background .15s ease, border-color .15s ease, transform .1s ease, box-shadow .1s ease;
+}
+button:hover:not(:disabled){background:var(--teal);border-color:var(--teal);transform:translate(-1px,-1px);box-shadow:4px 4px 0 rgba(20,99,86,.3)}
+button:active:not(:disabled){transform:translate(1px,1px);box-shadow:1px 1px 0 rgba(22,33,31,.28)}
+button:disabled{opacity:.5;cursor:wait;box-shadow:none}
+
+.status{
+  min-height:20px;
+  margin-top:14px;
+  color:var(--muted);
+  font-family:var(--font-mono);
+  font-size:13px;
+}
+.hidden{display:none}
+
+.meta{
+  font-family:var(--font-mono);
+  font-size:13px;
+  color:var(--muted);
+  margin:8px 0 0;
+  letter-spacing:.01em;
+}
+.title{
+  font-family:var(--font-display);
+  font-size:23px;
+  font-weight:700;
+  line-height:1.3;
+  letter-spacing:-.2px;
+}
+
+.text{white-space:pre-wrap;line-height:1.8;font-size:17px}
+
+.stepCard{
+  padding:0;
+  overflow:hidden;
+  display:flex;
+  align-items:stretch;
+  transition:transform .15s ease, box-shadow .15s ease;
+}
+.stepCard:hover{
+  transform:translate(-2px,-2px);
+  box-shadow:0 4px 14px rgba(22,33,31,.10);
+}
+.stepTab{
+  flex:none;
+  width:64px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  font-family:var(--font-mono);
+  border-right:1px solid var(--line);
+}
+.stepTab .num{font-size:20px;font-weight:600}
+.stepTab .code{font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.stepBody{padding:20px 24px;flex:1;min-width:0}
+.stepBody h2{
+  font-family:var(--font-display);
+  font-size:16px;
+  font-weight:700;
+  margin:0 0 12px;
+  letter-spacing:-.1px;
+}
+.tab-goal .stepTab{background:var(--teal-bg);color:var(--teal)}
+.tab-method .stepTab{background:var(--gold-bg);color:var(--gold)}
+.tab-findings .stepTab{background:var(--plum-bg);color:var(--plum)}
+
+.bottomLine{
+  background:var(--plum-bg);
+  border:1.5px solid var(--plum);
+  border-radius:5px;
+  padding:14px 16px;
+  margin-bottom:16px;
+}
+.bottomLine.hidden{display:none}
+.bottomLineLabel{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-family:var(--font-mono);
+  font-weight:600;
+  font-size:11px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--plum);
+  margin-bottom:8px;
+}
+.bottomLineLabel::before{
+  content:"";
+  width:8px;height:8px;border-radius:50%;
+  background:var(--plum);
+  flex:none;
+}
+.bottomLineText{
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:18px;
+  line-height:1.5;
+  letter-spacing:-.1px;
+  color:var(--ink);
+}
+
+.limitsCard{
+  padding:0;
+  overflow:hidden;
+  position:relative;
+  border-color:var(--rust);
+  border-width:2px;
+  box-shadow:0 3px 12px rgba(166,80,31,.12);
+}
+.limitsCard::before{
+  content:"";
+  display:block;
+  height:8px;
+  background:repeating-linear-gradient(45deg,var(--rust) 0 12px,#F1E4DA 12px 24px);
+}
+.limitsHead{
+  padding:20px 24px 0;
+}
+.limitsHead h2{
+  font-family:var(--font-display);
+  font-size:17px;
+  font-weight:700;
+  margin:0 0 4px;
+  display:flex;align-items:center;gap:10px;
+  letter-spacing:-.1px;
+}
+.limitsHead h2::before{
+  content:"!";
+  flex:none;width:24px;height:24px;border-radius:50%;
+  background:var(--rust);color:#fff;
+  font-family:var(--font-mono);font-weight:700;font-size:13px;
+  display:flex;align-items:center;justify-content:center;
+}
+.limits-list{
+  list-style:none;
+  margin:16px 24px 24px;
+  padding:0;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.limits-list li{
+  display:flex;
+  align-items:flex-start;
+  gap:13px;
+  background:var(--rust-bg);
+  border:1.5px solid rgba(166,80,31,.3);
+  border-radius:5px;
+  padding:13px 15px;
+  line-height:1.7;
+  font-size:16px;
+}
+.xBadge{
+  flex:none;
+  width:28px;height:28px;
+  border-radius:50%;
+  background:var(--rust);
+  color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:15px;
+  box-shadow:0 2px 0 rgba(90,40,10,.35);
+  animation:xDance 1.6s ease-in-out infinite;
+  transform-origin:50% 65%;
+  margin-top:1px;
+}
+.limits-list li:nth-child(7n+1) .xBadge{animation-delay:0s}
+.limits-list li:nth-child(7n+2) .xBadge{animation-delay:.12s}
+.limits-list li:nth-child(7n+3) .xBadge{animation-delay:.24s}
+.limits-list li:nth-child(7n+4) .xBadge{animation-delay:.36s}
+.limits-list li:nth-child(7n+5) .xBadge{animation-delay:.48s}
+.limits-list li:nth-child(7n+6) .xBadge{animation-delay:.6s}
+.limits-list li:nth-child(7n+7) .xBadge{animation-delay:.72s}
+@keyframes xDance{
+  0%,100%{transform:rotate(-12deg) translateY(0)}
+  25%{transform:rotate(9deg) translateY(-3px)}
+  50%{transform:rotate(-7deg) translateY(1px)}
+  75%{transform:rotate(11deg) translateY(-2px)}
+}
+@media (prefers-reduced-motion: reduce){
+  .xBadge{animation:none}
+}
+
+.sampleSizeTag{
+  margin:16px 24px 20px;
+  padding-top:14px;
+  border-top:1px solid var(--line);
+  font-family:var(--font-mono);
+  font-size:13px;
+  color:var(--muted);
+}
+.sampleSizeTag span{
+  color:var(--ink);
+  font-weight:600;
+}
+.sampleSizeTag.hidden{display:none}
+
+details{margin-top:2px}
+details summary{
+  cursor:pointer;
+  color:var(--teal);
+  font-family:var(--font-mono);
+  font-weight:600;
+  font-size:13px;
+  letter-spacing:.03em;
+  text-transform:uppercase;
+}
+details .text{margin-top:14px;font-size:14.5px;color:#3d473f;font-family:var(--font-mono);line-height:1.7}
+
+.moreBtn{
+  margin-left:auto;
+  flex:none;
+  width:36px;height:36px;
+  border-radius:50%;
+  border:1px solid var(--line);
+  background:var(--card);
+  color:var(--muted);
+  font-family:var(--font-display);
+  font-size:18px;
+  line-height:1;
+  cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  transition:background .15s ease, color .15s ease, border-color .15s ease;
+}
+.moreBtn:hover{background:var(--teal-bg);color:var(--teal);border-color:var(--teal)}
+.moreBtn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+
+.overlay{
+  position:fixed;inset:0;
+  background:rgba(22,33,31,.45);
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;
+  z-index:50;
+}
+.overlay.hidden{display:none}
+
+.infoDialog{
+  background:var(--card);
+  border:1.5px solid var(--ink);
+  border-radius:5px;
+  max-width:640px;
+  width:100%;
+  max-height:min(80vh,720px);
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  box-shadow:0 6px 20px rgba(22,33,31,.14);
+}
+.infoHead{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:16px 20px;
+  border-bottom:1px solid var(--line);
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:17px;
+}
+.infoClose{
+  background:transparent;border:0;
+  color:var(--muted);
+  font-size:22px;line-height:1;
+  cursor:pointer;
+  padding:2px 6px;
+  border-radius:3px;
+}
+.infoClose:hover{color:var(--ink);background:var(--paper-2)}
+.infoClose:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.infoBody{
+  padding:20px 22px 22px;
+  overflow-y:auto;
+  font-size:15.5px;
+  line-height:1.7;
+}
+.infoBlock{margin-bottom:22px}
+.infoBlock:last-child{margin-bottom:0}
+.infoBlockLabel{
+  font-family:var(--font-mono);
+  font-size:11px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:8px;
+}
+.infoBlock.notice{
+  background:var(--rust-bg);
+  border-radius:3px;
+  padding:14px 16px;
+}
+.infoBlock.notice .infoBlockLabel{color:var(--rust)}
+.infoBlock.notice p{margin:0;color:var(--ink)}
+.infoLead{margin:0 0 12px;color:var(--muted);font-size:14.5px}
+.infoBlock ul{margin:0;padding-left:20px}
+.infoBlock li{margin-bottom:10px}
+.infoBlock li:last-child{margin-bottom:0}
+.infoFoot{
+  margin:14px 0 0;
+  font-family:var(--font-mono);
+  font-size:12.5px;
+  color:var(--muted);
+}
+
+.infoTabs{
+  display:flex;
+  gap:2px;
+  padding:0 20px;
+  border-bottom:1px solid var(--line);
+  overflow-x:auto;
+}
+.infoTab{
+  background:transparent;
+  border:0;
+  border-bottom:2px solid transparent;
+  border-radius:0;
+  padding:11px 4px;
+  margin:0 10px 0 0;
+  font-family:var(--font-mono);
+  font-size:12px;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  font-weight:500;
+  color:var(--muted);
+  cursor:pointer;
+  white-space:nowrap;
+}
+.infoTab:hover{color:var(--ink)}
+.infoTab.active{color:var(--teal);border-bottom-color:var(--teal)}
+.infoPanel.hidden{display:none}
+
+.legalDoc h3{
+  font-family:var(--font-display);
+  font-size:14.5px;
+  margin:20px 0 6px;
+}
+.legalDoc h3:first-child{margin-top:0}
+.legalDoc p{margin:0 0 10px;font-size:14.5px;line-height:1.7;color:var(--ink)}
+.legalDoc .placeholder{background:var(--gold-bg);color:#7A560F;padding:0 3px;border-radius:2px}
+.legalUpdated{
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  color:var(--muted);
+  margin-bottom:16px;
+}
+
+#misreadData summary::-webkit-details-marker{display:none}
+.misreadSummary{
+  list-style:none;
+  cursor:pointer;
+  font-family:var(--font-display);
+  font-size:16px;
+  font-weight:700;
+  letter-spacing:-.1px;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  color:var(--ink);
+}
+.misreadSummary::before{
+  content:"i";
+  flex:none;
+  width:24px;height:24px;
+  border-radius:50%;
+  background:var(--teal);
+  color:#fff;
+  font-family:var(--font-mono);
+  font-weight:700;
+  font-size:13px;
+  font-style:normal;
+  display:flex;align-items:center;justify-content:center;
+}
+.misreadSummary::after{
+  content:"show ▾";
+  margin-left:auto;
+  flex:none;
+  font-family:var(--font-mono);
+  font-size:11px;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color:var(--teal);
+  font-weight:500;
+}
+#misreadDetails[open] .misreadSummary::after{content:"hide ▴"}
+.misreadContent{margin-top:18px}
+
+.examplesIntro{
+  margin:0 0 18px;
+  font-size:14.5px;
+  line-height:1.7;
+  color:var(--muted);
+}
+.exampleCard{
+  border:1.5px solid var(--line);
+  border-radius:5px;
+  padding:16px 18px;
+  margin-bottom:16px;
+  background:var(--card);
+}
+.exampleCard:last-child{margin-bottom:0}
+.exampleNum{
+  font-family:var(--font-mono);
+  font-size:11px;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--rust);
+  margin-bottom:4px;
+}
+.exampleLabel{
+  font-family:var(--font-display);
+  font-weight:700;
+  font-size:16px;
+  margin-bottom:12px;
+  color:var(--ink);
+}
+.exampleTag{
+  display:block;
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:5px;
+}
+.exampleClaim,.exampleReality{
+  padding:11px 13px;
+  border-radius:3px;
+  font-size:14.5px;
+  line-height:1.7;
+  margin-bottom:10px;
+}
+.exampleClaim{background:var(--gold-bg)}
+.exampleReality{background:var(--teal-bg);margin-bottom:0}
+.examplesFoot{
+  margin:18px 0 0;
+  font-size:14.5px;
+  line-height:1.7;
+  color:var(--muted);
+}
+
+.siteFooter{
+  margin-top:26px;
+  padding:16px 24px;
+  border:1px solid var(--line);
+  border-radius:4px;
+  background:var(--paper-2);
+  display:flex;
+  align-items:center;
+  gap:16px;
+  flex-wrap:wrap;
+  font-family:var(--font-mono);
+  font-size:12.5px;
+  color:var(--muted);
+}
+.siteFooter p{margin:0;flex:1;min-width:220px}
+.siteFooter .footerLinks{display:flex;gap:14px}
+.siteFooter button{
+  background:transparent;border:0;padding:0;
+  font-family:var(--font-mono);font-size:12.5px;font-weight:500;
+  color:var(--teal);cursor:pointer;text-decoration:underline;text-underline-offset:3px;
+}
+
+.term{
+  text-decoration:underline;
+  text-decoration-style:dotted;
+  text-decoration-color:var(--teal);
+  text-underline-offset:3px;
+  cursor:pointer;
+  border-radius:2px;
+  padding:0 1px;
+}
+.term:hover,.term:focus-visible{
+  background:var(--teal-bg);
+  outline:none;
+}
+
+.termPopover{
+  position:fixed;
+  z-index:60;
+  max-width:280px;
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:4px;
+  padding:12px 14px;
+  box-shadow:0 6px 18px rgba(20,35,30,.14);
+}
+.termPopover.hidden{display:none}
+.termPopoverWord{
+  font-family:var(--font-mono);
+  font-size:11px;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  color:var(--teal);
+  margin-bottom:6px;
+}
+.termPopoverDef{
+  font-size:14.5px;
+  line-height:1.6;
+  color:var(--ink);
+}
+
+@media(max-width:640px){
+  h1{font-size:27px}
+  .seal{width:38px;height:38px;font-size:12px}
+  .stepCard{flex-direction:column}
+  .stepTab{
+    width:100%;flex-direction:row;justify-content:flex-start;gap:8px;
+    padding:9px 20px;border-right:0;border-bottom:1px solid var(--line);
+  }
+  .field.select-field{flex:1 1 100%}
+}
+</style>
+
+<style id="pubmedLoadingStyles">
+  #status.loading {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  #status.loading::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: pubmedSpin .75s linear infinite;
+    flex: 0 0 auto;
+  }
+  @keyframes pubmedSpin {
+    to { transform: rotate(360deg); }
+  }
+</style>
+
+</head>
+<body>
+<main>
+<header>
+<div class="eyebrow">Clinical literature, translated</div>
+<div class="title-row">
+<div class="seal">PS</div>
+<h1>PMID Simplifier</h1>
+<button id="moreBtn" class="moreBtn" aria-haspopup="dialog" aria-expanded="false" aria-label="About this tool, examples of misread data, and legal notes">⋯</button>
+</div>
+<p class="sub">Enter a PubMed ID and get the study broken into plain language: what they were trying to find out, how they did it, what they found, plus the study's limitations.</p>
+</header>
+
+<div id="infoOverlay" class="overlay hidden">
+<div id="infoDialog" class="infoDialog" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+<div class="infoHead">
+<span id="infoTitle">About this tool</span>
+<button id="infoClose" class="infoClose" aria-label="Close">×</button>
+</div>
+<div class="infoTabs" role="tablist">
+<button class="infoTab active" data-panel="panelDisclaimer" role="tab" aria-selected="true">Disclaimer</button>
+<button class="infoTab" data-panel="panelTerms" role="tab" aria-selected="false">Terms of service</button>
+<button class="infoTab" data-panel="panelPrivacy" role="tab" aria-selected="false">Privacy policy</button>
+</div>
+<div class="infoBody">
+
+<div id="panelDisclaimer" class="infoPanel">
+<div class="infoBlock notice">
+<div class="infoBlockLabel">Not a medical device</div>
+<p>PMID Simplifier is a reading aid, not a diagnostic, treatment, or clinical decision-support tool. It rewrites published study summaries into plainer language and pulls out numbers and limitations automatically, it does not interpret your health, verify accuracy against the full paper, or replace advice from a qualified clinician. Always read the original summary (shown in this tool) and talk to a doctor or pharmacist before acting on anything you read here.</p>
+</div>
+<div class="infoBlock">
+<div class="infoBlockLabel">Why this matters</div>
+<p style="font-size:14.5px;color:var(--muted);line-height:1.7">The plain-language rewrite and limitation notes are all generated automatically by pattern matching, not by a clinician review. Automated simplification can occasionally drop nuance or misclassify a sentence. Treat every result here as a starting point for understanding a study, not a final answer.</p>
+</div>
+</div>
+
+<div id="panelTerms" class="infoPanel hidden legalDoc">
+<div class="legalUpdated">Template, last edited by you, not yet reviewed by a lawyer</div>
+<h3>1. Acceptance of terms</h3>
+<p>By using PMID Simplifier (the "Service"), you agree to these Terms of Service. If you don't agree, don't use the Service.</p>
+<h3>2. What the service does</h3>
+<p>The Service looks up a PubMed ID, retrieves the publicly available study summary from NCBI's E-utilities, and rewrites it into plainer language, along with a list of possible limitations. All processing happens in your browser.</p>
+<h3>3. Not medical advice</h3>
+<p>The Service is a reading aid only. It is not a medical device, does not provide medical advice, and does not create a doctor-patient relationship. Do not use it to diagnose, treat, or make medical decisions. Always consult a qualified healthcare professional and the original source material.</p>
+<h3>4. Accuracy</h3>
+<p>Simplified text and limitation notes are generated automatically and may contain errors, omissions, or misclassifications. The Service is provided "as is" without warranty of accuracy, completeness, or fitness for a particular purpose.</p>
+<h3>5. Third-party content</h3>
+<p>Study summaries are retrieved from the National Library of Medicine / NCBI and remain the property of their original publishers and authors. This Service does not claim ownership of that content and displays it under NCBI's stated usage terms.</p>
+<h3>6. Limitation of liability</h3>
+<p>To the fullest extent permitted by law, PMID Simplifier is not liable for any damages arising from use of, or reliance on, the Service.</p>
+<h3>7. Changes</h3>
+<p>These terms and the Service may change at any time. Continued use after a change means you accept the updated terms.</p>
+<h3>8. Governing law</h3>
+<p>These terms are governed by the laws of the State of New York, United States, without regard to conflict-of-law principles.</p>
+<h3>9. Contact</h3>
+<p><span class="placeholder">[Your contact email]</span></p>
+</div>
+
+<div id="panelPrivacy" class="infoPanel hidden legalDoc">
+<div class="legalUpdated">Template, last edited by you, not yet reviewed by a lawyer</div>
+<h3>1. Summary</h3>
+<p>This version of PMID Simplifier runs entirely in your browser. There is no account system and no backend server operated by PMID Simplifier that stores your searches.</p>
+<h3>2. What gets sent to third parties</h3>
+<p>Each PMID you enter is sent directly from your browser to NCBI's E-utilities to retrieve the study summary. If NCBI can't be reached directly, the Service may fall back to a public CORS proxy to relay that same request. Those third parties may log requests (such as IP address and the PMID looked up) under their own privacy policies, which this Service doesn't control.</p>
+<h3>3. Cookies and local storage</h3>
+<p>This version does not set cookies or store personal data in local storage.</p>
+<h3>4. Data retention</h3>
+<p>PMID Simplifier does not retain a copy of your searches, because none are sent to a server we operate.</p>
+<h3>5. Children's privacy</h3>
+<p>The Service is not directed at children under 13 and is not knowingly used to collect information from them.</p>
+<h3>6. Changes to this policy</h3>
+<p>If this Service adds accounts, analytics, or server-side storage, this policy will be updated to describe what's collected and why.</p>
+<h3>7. Contact</h3>
+<p><span class="placeholder">[Your contact email]</span></p>
+</div>
+
+</div>
+</div>
+</div>
+
+<section class="card formCard">
+<div class="controls">
+<div class="field">
+<label class="formLabel" for="pmid">PMID number</label>
+<input id="pmid" placeholder="e.g. 31452104" inputmode="numeric" autocomplete="off">
+</div>
+<div class="field select-field">
+<label class="formLabel" for="level">Reading level</label>
+<select id="level" aria-label="Reading level">
+<option value="simple">L1</option>
+<option value="middle">L2</option>
+<option value="plain">L3</option>
+</select>
+</div>
+<button id="fetchBtn">Translate study</button>
+</div>
+<div id="status" class="status"></div>
+</section>
+
+<section id="article" class="hidden">
+<section class="card">
+<div id="title" class="title"></div>
+<div id="meta" class="meta"></div>
+</section>
+
+<section class="card stepCard tab-goal">
+<div class="stepTab"><span class="num">01</span><span class="code">Goal</span></div>
+<div class="stepBody"><h2>What they wanted to find out</h2><div id="goal" class="text"></div></div>
+</section>
+
+<section class="card stepCard tab-method">
+<div class="stepTab"><span class="num">02</span><span class="code">Method</span></div>
+<div class="stepBody"><h2>How they did it</h2><div id="how" class="text"></div></div>
+</section>
+
+<section class="card stepCard tab-findings">
+<div class="stepTab"><span class="num">03</span><span class="code">Found</span></div>
+<div class="stepBody"><h2>What they found</h2>
+<div id="bottomLine" class="bottomLine hidden"><div class="bottomLineLabel">Bottom line</div><div id="bottomLineText" class="bottomLineText"></div></div>
+<div id="conclusion" class="text"></div></div>
+</section>
+
+<section class="card limitsCard">
+<div class="limitsHead"><h2>Limitations, things to keep in mind</h2></div>
+<ul id="limitsList" class="limits-list"></ul>
+<div id="sampleSizeTag" class="sampleSizeTag hidden">Sample size: <span id="sampleSizeValue"></span></div>
+</section>
+
+<section class="card">
+<details>
+<summary>Show the original summary</summary>
+<div id="original" class="text"></div>
+</details>
+</section>
+</section>
+
+<section class="card" id="misreadData">
+<details id="misreadDetails">
+<summary class="misreadSummary">How data gets misread, 3 patterns worth knowing</summary>
+<div class="misreadContent">
+<p class="examplesIntro">A study result can be reported accurately and still leave you with the wrong impression, depending on what gets left out. Here are three of the most common patterns, all using the same widely-reported example, red meat and heart disease, so you can see how each one changes the picture.</p>
+
+<div class="exampleCard">
+<div class="exampleNum">Pitfall 1 of 3</div>
+<div class="exampleLabel">Confounding factors (other differences between the groups)</div>
+<div class="exampleClaim"><span class="exampleTag">Headline says</span>People who eat more red meat have a higher risk of heart disease.</div>
+<div class="exampleReality"><span class="exampleTag">What's often missing</span>People who eat a lot of red meat, as a group, are also more likely to smoke, exercise less, and eat fewer vegetables. So when researchers find a link, it's hard to know how much of it is really about the meat, and how much is about everything else happening alongside it. That "everything else" is called a confounding factor. Careful studies try to adjust for the confounders they can measure, like smoking or exercise, but they can never fully rule out ones they didn't think to measure.</div>
+</div>
+
+<div class="exampleCard">
+<div class="exampleNum">Pitfall 2 of 3</div>
+<div class="exampleLabel">Lumping different things into one category</div>
+<div class="exampleClaim"><span class="exampleTag">Headline says</span>Red meat is linked to a higher risk of heart disease and cancer.</div>
+<div class="exampleReality"><span class="exampleTag">What's often missing</span>"Red meat" in a lot of studies covers everything from a plain grilled steak to hot dogs, bacon, sausage, and deli meat. Processed meats like those have some of the strongest and most consistent evidence behind the risk, while unprocessed red meat's evidence is weaker and more mixed. Averaging them together into one "red meat" number can make an occasional steak look just as risky as a diet full of processed meat, when the evidence doesn't actually say that.</div>
+</div>
+
+<div class="exampleCard">
+<div class="exampleNum">Pitfall 3 of 3</div>
+<div class="exampleLabel">Relative risk vs. absolute risk</div>
+<div class="exampleClaim"><span class="exampleTag">Headline says</span>Eating red meat daily raises your risk of heart disease by 20%.</div>
+<div class="exampleReality"><span class="exampleTag">What's often missing</span>That "20%" is almost always a relative risk, meaning a comparison between two groups, not a direct read on your own odds. If someone's baseline risk over 10 years is 4 in 100, a 20% relative increase moves it to roughly 4.8 in 100, a real difference, but a much smaller-sounding one than "20% higher risk." Relative numbers make for bigger headlines, so when a stat doesn't say whether it's relative or absolute, it's worth assuming relative until you check.</div>
+</div>
+
+<p class="examplesFoot">The same three questions are worth asking about almost any health headline, not just red meat: could something else explain the link? are different things being lumped into one category? and is that number relative or absolute?</p>
+</div>
+</details>
+</section>
+
+<footer class="siteFooter">
+<p>PMID Simplifier is a reading aid, not a medical device, and does not provide medical advice.</p>
+<div class="footerLinks">
+<button id="footerExamples" type="button">Misread data</button>
+<button id="footerTerms" type="button">Terms of service</button>
+<button id="footerPrivacy" type="button">Privacy policy</button>
+</div>
+</footer>
+
+<div id="termPopover" class="termPopover hidden" role="tooltip">
+<div id="termPopoverWord" class="termPopoverWord"></div>
+<div id="termPopoverDef" class="termPopoverDef"></div>
+</div>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+let current=null;
+
+function esc(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+
+const glossary={
+"phosphate":"A mineral involved in bone strength and how cells produce energy.",
+"enzyme":"A protein that speeds up chemical reactions in the body.",
+"antibody":"A protein your immune system makes to fight off germs.",
+"antigen":"A substance that triggers your immune system to react.",
+"chromosome":"A structure inside cells that carries genetic information.",
+"gene":"A piece of DNA that carries instructions for a trait or function.",
+"genome":"The complete set of genetic instructions in an organism.",
+"mutation":"A change in the DNA sequence, which can be harmless or cause disease.",
+"protein":"A molecule that does most of the work inside cells and tissues.",
+"receptor":"A molecule on or in a cell that responds to a specific substance.",
+"insulin":"A hormone that helps control blood sugar levels.",
+"glucose":"A type of sugar that's the body's main source of energy.",
+"cholesterol":"A fat-like substance in the blood; too much can raise heart disease risk.",
+"hormone":"A chemical messenger that travels through the blood to control body functions.",
+"inflammation":"The body's response to injury or infection, often causing swelling or redness.",
+"chronic":"Long-lasting or ongoing, often for months or years.",
+"acute":"Sudden and usually short-term.",
+"benign":"Not cancerous or harmful.",
+"immune system":"The body's defense system against infection and disease.",
+"antibiotic":"A medicine that kills or stops the growth of bacteria.",
+"antiviral":"A medicine that fights viral infections.",
+"vaccine":"A treatment that trains the immune system to recognize a germ.",
+"dosage":"The amount and schedule of a medicine that's taken.",
+"pathology":"The study of diseases and how they affect the body.",
+"histology":"The study of tissue structure under a microscope.",
+"epidemiology":"The study of how diseases spread and affect populations.",
+"microbiome":"The community of bacteria and other microbes living in or on the body.",
+"bacteria":"Tiny single-celled organisms; some cause infections, others are harmless or helpful.",
+"virus":"A tiny infectious agent that needs a host cell to reproduce.",
+"pathogen":"Any germ that can cause disease.",
+"antioxidant":"A substance that helps protect cells from damage.",
+"metabolism":"The chemical processes that keep the body running and using energy.",
+"metabolic":"Relating to the body's chemical processes for energy and growth.",
+"renal":"Relating to the kidneys.",
+"hepatic":"Relating to the liver.",
+"pulmonary":"Relating to the lungs.",
+"gastrointestinal":"Relating to the stomach and intestines.",
+"neurological":"Relating to the brain and nervous system.",
+"psychiatric":"Relating to mental health conditions and their treatment.",
+"cognitive":"Relating to thinking, memory, and understanding.",
+"syndrome":"A group of symptoms that occur together and define a condition.",
+"diagnosis":"Identifying what disease or condition someone has.",
+"prognosis":"The likely outcome or course of a disease.",
+"therapeutic":"Relating to treating or healing a condition.",
+"clinical":"Relating to the direct treatment or observation of patients.",
+"epidemic":"A disease spreading quickly to many people in an area.",
+"pandemic":"An epidemic that has spread across countries or continents.",
+"immunotherapy":"Treatment that helps the immune system fight disease, often cancer.",
+"chemotherapy":"Drug treatment that targets and kills cancer cells.",
+"radiotherapy":"Treatment that uses radiation to kill cancer cells.",
+"catheter":"A thin tube inserted into the body to deliver or drain fluids.",
+"stent":"A small tube placed in a blood vessel to keep it open.",
+"lesion":"An area of tissue that's been damaged or changed by disease or injury.",
+"edema":"Swelling caused by excess fluid trapped in body tissue.",
+"platelet":"A tiny blood cell fragment that helps blood clot.",
+"leukocyte":"A white blood cell; part of the immune system.",
+"erythrocyte":"A red blood cell; carries oxygen through the body.",
+"plasma":"The liquid part of blood that carries cells, proteins, and nutrients.",
+"serum":"The clear liquid left after blood clots, used in many lab tests.",
+"lipid":"A fat or fat-like substance in the body, including cholesterol.",
+"triglyceride":"A type of fat in the blood used for energy storage.",
+"electrolyte":"A mineral like sodium or potassium that carries an electrical charge in the body.",
+"dialysis":"A treatment that filters waste from the blood when the kidneys can't.",
+"transplant":"Surgery to replace a damaged organ or tissue with a healthy one.",
+"graft":"Tissue or an organ transplanted from one place or person to another.",
+"ischemia":"A lack of blood flow to a part of the body.",
+"infarction":"Tissue death caused by a loss of blood supply.",
+"necrosis":"The death of cells or tissue in the body.",
+"apoptosis":"A normal process where cells die in a controlled way.",
+"carcinoma":"A type of cancer that starts in the skin or tissue lining organs.",
+"sarcoma":"A type of cancer that starts in bone or soft tissue.",
+"lymphoma":"A cancer of the lymphatic system, part of the immune system.",
+"metastasis":"The spread of cancer from where it started to other parts of the body.",
+"tumor":"An abnormal lump of tissue; can be cancerous or not.",
+"cytokine":"A small protein cells use to signal and regulate the immune response.",
+"interleukin":"A type of cytokine that helps immune cells communicate.",
+"interferon":"A protein the body makes to fight viruses and regulate immunity.",
+"autoimmune":"When the immune system mistakenly attacks the body's own tissue.",
+"allergen":"A substance that triggers an allergic reaction.",
+"anaphylaxis":"A severe, sudden allergic reaction that can be life-threatening.",
+"sepsis":"A dangerous, body-wide response to infection.",
+"hemorrhage":"Heavy or uncontrolled bleeding.",
+"thrombosis":"The formation of a blood clot inside a blood vessel.",
+"embolism":"A blockage in a blood vessel caused by a clot or other object that traveled there.",
+"aneurysm":"A bulge in a blood vessel wall that can burst if untreated.",
+"atherosclerosis":"A buildup of fatty deposits that narrows and hardens the arteries.",
+"arrhythmia":"An irregular heartbeat.",
+"fibrillation":"A rapid, irregular quivering of the heart muscle instead of a normal beat.",
+"tachycardia":"An abnormally fast heart rate.",
+"bradycardia":"An abnormally slow heart rate.",
+"dyspnea":"The medical term for shortness of breath.",
+"apnea":"A pause in breathing.",
+"cyanosis":"A bluish color of the skin or lips caused by low oxygen in the blood.",
+"jaundice":"A yellowing of the skin or eyes caused by a buildup of bilirubin, often from liver problems.",
+"ascites":"A buildup of fluid in the abdomen, often related to liver disease.",
+"cirrhosis":"Scarring of the liver that damages how it works, usually from long-term injury.",
+"hepatitis":"Inflammation of the liver, often caused by a virus.",
+"nephropathy":"Damage to the kidneys, often from disease like diabetes.",
+"neuropathy":"Damage to nerves that can cause pain, numbness, or weakness.",
+"retinopathy":"Damage to the retina at the back of the eye, often from diabetes.",
+"osteoporosis":"A condition where bones become weak and brittle.",
+"arthritis":"Inflammation of the joints, causing pain and stiffness.",
+"fibrosis":"A thickening or scarring of tissue.",
+"sclerosis":"An abnormal hardening of tissue.",
+"dysplasia":"Abnormal growth or development of cells or tissue.",
+"hyperplasia":"An increase in the number of cells in a tissue, causing it to enlarge.",
+"atrophy":"The wasting away or shrinking of tissue or muscle.",
+"hypertrophy":"The enlargement of tissue or muscle, often from overuse.",
+"stenosis":"An abnormal narrowing of a passage in the body, like a blood vessel.",
+"perfusion":"The flow of blood through tissue.",
+"resection":"Surgery to remove part or all of an organ or tissue.",
+"excision":"Surgical removal of tissue, such as a lump or growth.",
+"biomarker analysis":"Testing of measurable substances in the body that signal a disease or process.",
+"endpoint":"The specific outcome a study is designed to measure.",
+"sensitivity":"How well a test correctly identifies people who actually have a condition.",
+"specificity":"How well a test correctly identifies people who don't have a condition.",
+"placebo effect":"An improvement in symptoms caused by a person's belief in a treatment, not the treatment itself.",
+"gene expression":"How and when a gene's instructions are used by a cell.",
+"transcription":"The process of copying a gene's DNA instructions into RNA.",
+"rna":"A molecule that helps carry out the instructions stored in DNA.",
+"dna":"The molecule that carries the genetic instructions for living things.",
+"stem cell":"An early-stage cell that can develop into many different types of cells.",
+"microbiota":"The community of microorganisms living in a particular environment, like the gut.",
+"vasculature":"The network of blood vessels in the body or an organ.",
+"epithelium":"The thin tissue that lines the surfaces of organs and body cavities.",
+"pathogenic":"Capable of causing disease.",
+"idiopathic condition":"A condition that develops without a known cause.",
+"palliative care":"Care focused on comfort and quality of life rather than curing a disease.",
+"immunosuppression":"A weakening of the immune system, sometimes done on purpose for treatment.",
+"vasodilation":"The widening of blood vessels, which lowers blood pressure.",
+"vasoconstriction":"The narrowing of blood vessels, which raises blood pressure.",
+"analgesic":"A medicine that relieves pain.",
+"anesthesia":"A medically induced loss of sensation or awareness, used during procedures.",
+"sedation":"A calming, drowsy state brought on by medication.",
+"biopsy sample":"A small piece of tissue removed from the body to be examined.",
+"pathogen exposure":"Contact with a disease-causing germ.",
+"seroconversion":"The point at which the body starts producing detectable antibodies against a germ.",
+"titer":"A measurement of how much of a substance, like an antibody, is in a sample.",
+"hypothesis":"An educated guess a study is designed to test.",
+"variable":"Something in a study that can change or be changed, and is measured or controlled.",
+"sample size":"The number of people, animals, or samples included in a study.",
+"control group":"The group in a study that doesn't get the treatment being tested, used for comparison.",
+"experimental group":"The group in a study that receives the treatment being tested.",
+"peer review":"A process where other experts check a study for quality before it's published.",
+"peer-reviewed":"Checked and approved by other experts in the field before publication.",
+"replication":"Repeating a study to see if it gets the same result.",
+"causation":"When one thing directly causes another, not just appears alongside it.",
+"correlation coefficient":"A number showing how strongly two things move together.",
+"statistical power":"A study's ability to detect a real effect if one actually exists.",
+"algorithm":"A set of step-by-step rules used to solve a problem or process data.",
+"genomic":"Relating to the complete set of an organism's genetic material.",
+"genotyping":"Testing a person's or organism's genetic makeup.",
+"polymorphism":"A common variation in DNA sequence between individuals.",
+"allele":"One of two or more versions of a gene.",
+"locus":"The specific location of a gene on a chromosome.",
+"biosynthesis":"The process by which living cells build complex substances from simpler ones.",
+"catalyst":"A substance that speeds up a chemical reaction without being used up.",
+"substrate":"The substance an enzyme acts on in a chemical reaction.",
+"ligand":"A molecule that binds to a receptor to trigger a response.",
+"agonist":"A substance that activates a receptor to produce a biological response.",
+"antagonist":"A substance that blocks a receptor and prevents a response.",
+"pharmacology":"The study of how drugs affect the body and how the body affects drugs.",
+"toxicology":"The study of how substances can harm living things.",
+"carcinogen":"A substance that can cause cancer.",
+"mutagen":"A substance that can cause changes in DNA.",
+"endocrine":"Relating to glands that release hormones directly into the blood.",
+"gland":"An organ that produces and releases substances like hormones.",
+"neurotransmitter":"A chemical that carries signals between nerve cells.",
+"synapse":"The tiny gap where signals pass from one nerve cell to another.",
+"axon":"The long fiber of a nerve cell that carries signals away from it.",
+"homeostasis":"The body's process of keeping a stable internal environment.",
+"physiology":"The study of how the body and its parts function.",
+"morphology":"The study of the form and structure of organisms or tissues.",
+"biochemistry":"The study of chemical processes within living things.",
+"kinetics":"The study of the rate at which a process, like a drug's action, happens.",
+"diffusion":"The natural movement of a substance from an area of high concentration to low.",
+"membrane":"A thin layer that surrounds a cell or separates parts within it.",
+"mitochondria":"The part of a cell that produces most of its energy.",
+"cytoplasm":"The gel-like substance inside a cell, surrounding its nucleus.",
+"sequencing":"Determining the exact order of building blocks in a strand of DNA or RNA.",
+"transcriptome":"The complete set of genetic messages (RNA) active in a cell at a given time.",
+"proteome":"The complete set of proteins produced by a cell or organism.",
+"selection bias":"A skew in results caused by how participants were chosen for a study.",
+"publication bias":"The tendency for studies with positive or striking results to get published more often than ones without.",
+"recall bias":"Inaccuracy in results caused by participants misremembering past events.",
+"blinding":"Keeping participants or researchers unaware of who is getting which treatment, to avoid bias.",
+"placebo-controlled":"Describes a study that compares a treatment against an inactive substance.",
+"open-label":"Describes a study where both participants and researchers know which treatment is being given.",
+"case study":"A detailed report on a single patient or a small group.",
+"case series":"A report describing a group of patients who received similar treatment or had a similar condition.",
+"meta-regression":"A statistical method for exploring why results differ across combined studies.",
+"funnel plot":"A chart researchers use to check whether a set of combined studies might be missing unpublished results.",
+"biostatistics":"The use of statistics to analyze data in biology and health research.",
+"epidemiological":"Relating to the study of patterns and causes of disease in populations.",
+"femur":"The thigh bone, the longest bone in the body.",
+"tibia":"The larger of the two bones in the lower leg, also called the shin bone.",
+"fibula":"The thinner of the two bones in the lower leg.",
+"humerus":"The long bone of the upper arm.",
+"radius":"One of the two forearm bones, on the thumb side.",
+"ulna":"One of the two forearm bones, on the little-finger side.",
+"vertebra":"One of the small bones that make up the spine.",
+"cartilage":"A flexible, rubbery tissue that cushions joints and supports body parts like the ears and nose.",
+"ligament":"A tough band of tissue that connects bone to bone at a joint.",
+"tendon":"A tough cord of tissue that connects muscle to bone.",
+"cornea":"The clear front surface of the eye.",
+"retina":"The light-sensitive layer at the back of the eye.",
+"iris":"The colored part of the eye that controls how much light enters.",
+"pupil":"The black opening in the center of the eye that lets light in.",
+"sclera":"The white outer layer of the eyeball.",
+"larynx":"The voice box, located in the throat.",
+"pharynx":"The throat, connecting the mouth and nose to the esophagus and larynx.",
+"trachea":"The windpipe, which carries air to the lungs.",
+"esophagus":"The tube that carries food from the throat to the stomach.",
+"bronchus":"One of the main airways branching from the trachea into the lungs.",
+"alveoli":"The tiny air sacs in the lungs where oxygen enters the blood.",
+"diaphragm":"The muscle beneath the lungs that helps control breathing.",
+"pericardium":"The protective sac surrounding the heart.",
+"myocardium":"The muscular wall of the heart.",
+"endocardium":"The inner lining of the heart's chambers.",
+"aorta":"The body's largest artery, carrying blood from the heart to the rest of the body.",
+"vena cava":"A large vein that carries blood back to the heart.",
+"capillary":"A tiny blood vessel where oxygen and nutrients pass into tissue.",
+"artery":"A blood vessel that carries blood away from the heart.",
+"vein":"A blood vessel that carries blood back toward the heart.",
+"lymph node":"A small structure that filters lymph fluid and helps fight infection.",
+"spleen":"An organ that filters blood and supports the immune system.",
+"pancreas":"An organ that produces insulin and digestive enzymes.",
+"gallbladder":"A small organ that stores bile used to digest fat.",
+"bile duct":"A tube that carries bile from the liver or gallbladder to the intestine.",
+"ureter":"The tube that carries urine from a kidney to the bladder.",
+"bladder":"The organ that stores urine before it leaves the body.",
+"urethra":"The tube that carries urine out of the body.",
+"prostate":"A gland in men that produces part of the fluid in semen.",
+"ovary":"An organ in women that produces eggs and hormones.",
+"uterus":"The organ in women where a fetus develops during pregnancy.",
+"cervix":"The lower, narrow part of the uterus.",
+"testis":"The male organ that produces sperm and testosterone.",
+"thyroid":"A gland in the neck that controls metabolism through hormones.",
+"parathyroid":"Small glands near the thyroid that help control calcium levels.",
+"adrenal gland":"A gland above each kidney that produces stress hormones like adrenaline.",
+"pituitary gland":"A gland at the base of the brain that controls other hormone glands.",
+"hypothalamus":"A brain region that helps control hormones, temperature, and hunger.",
+"cerebellum":"The part of the brain that coordinates movement and balance.",
+"brainstem":"The part of the brain that connects to the spinal cord and controls basic functions like breathing.",
+"meninges":"The protective layers of tissue covering the brain and spinal cord.",
+"cerebrospinal fluid":"The clear fluid that cushions the brain and spinal cord.",
+"ribosome":"A cell structure that builds proteins.",
+"bone marrow":"The soft tissue inside bones where blood cells are made.",
+"periosteum":"The tough membrane covering the outer surface of bones.",
+"epidermis":"The outer layer of the skin.",
+"dermis":"The layer of skin beneath the epidermis, containing blood vessels and nerves.",
+"mucosa":"The moist lining of body passages like the mouth, gut, and airways.",
+"skeletal muscle":"Muscle attached to bone that you consciously control, like in your arms and legs.",
+"cardiac muscle":"The specialized muscle that makes up the heart.",
+"smooth muscle":"Muscle found in organs like the gut and blood vessels, not under conscious control.",
+"tachypnea":"Abnormally fast breathing.",
+"bradypnea":"Abnormally slow breathing.",
+"hypoxia":"A lack of enough oxygen reaching body tissues.",
+"hypoxemia":"Lower than normal oxygen levels in the blood.",
+"hypercapnia":"Higher than normal carbon dioxide levels in the blood.",
+"pallor":"Unusually pale skin, often from reduced blood flow.",
+"diaphoresis":"Heavy sweating.",
+"tinnitus":"Ringing or buzzing heard in the ears without an outside source.",
+"vertigo":"A spinning sensation, often caused by inner ear problems.",
+"paresthesia":"A tingling or 'pins and needles' feeling on the skin.",
+"dysphagia":"Difficulty swallowing.",
+"dysarthria":"Difficulty speaking clearly due to muscle weakness.",
+"aphasia":"Difficulty understanding or producing language, often after brain injury.",
+"ataxia":"A loss of full control of body movements, affecting balance or coordination.",
+"tremor":"An uncontrollable shaking movement.",
+"seizure":"A sudden surge of abnormal electrical activity in the brain, which can cause convulsions or altered awareness.",
+"syncope":"Fainting caused by a temporary drop in blood flow to the brain.",
+"palpitations":"A feeling of a rapid, fluttering, or pounding heartbeat.",
+"myalgia":"Muscle pain.",
+"arthralgia":"Joint pain.",
+"malaise":"A general feeling of discomfort or being unwell.",
+"pruritus":"The medical term for itching.",
+"urticaria":"Hives, raised, itchy welts on the skin.",
+"erythema":"Redness of the skin.",
+"petechiae":"Tiny red or purple spots on the skin caused by minor bleeding.",
+"ecchymosis":"A bruise caused by blood leaking under the skin.",
+"purpura":"Purple-colored spots on the skin caused by bleeding underneath it.",
+"lethargy":"A state of unusual sluggishness or low energy.",
+"hypertension":"The medical term for high blood pressure.",
+"hypotension":"The medical term for low blood pressure.",
+"diabetes mellitus":"A condition where the body can't properly regulate blood sugar.",
+"hypothyroidism":"A condition where the thyroid gland doesn't make enough hormone.",
+"hyperthyroidism":"A condition where the thyroid gland makes too much hormone.",
+"hyperlipidemia":"Higher than normal levels of fats, like cholesterol, in the blood.",
+"hypercholesterolemia":"Higher than normal cholesterol levels in the blood.",
+"gout":"A form of arthritis caused by a buildup of uric acid crystals in joints.",
+"lupus":"An autoimmune disease where the immune system attacks the body's own tissues.",
+"rheumatoid arthritis":"An autoimmune disease that causes painful inflammation in the joints.",
+"multiple sclerosis":"A disease where the immune system damages the protective covering of nerves.",
+"parkinson's disease":"A brain disorder that affects movement and can cause tremors and stiffness.",
+"alzheimer's disease":"A brain disease that causes worsening memory loss and confusion over time.",
+"dementia":"A general term for a decline in memory and thinking that interferes with daily life.",
+"epilepsy":"A condition marked by repeated, unprovoked seizures.",
+"asthma":"A condition that causes the airways to narrow and swell, making it hard to breathe.",
+"copd":"A group of lung diseases that make it hard to breathe, usually caused by long-term exposure to irritants like smoke.",
+"emphysema":"A lung condition where the air sacs are damaged, making breathing difficult.",
+"bronchitis":"Inflammation of the airways leading to the lungs.",
+"pneumonia":"An infection that inflames the air sacs in one or both lungs.",
+"tuberculosis":"A bacterial infection that mainly affects the lungs.",
+"influenza":"The flu, a contagious viral infection of the respiratory system.",
+"hiv":"A virus that attacks the immune system and can lead to AIDS if untreated.",
+"aids":"The advanced stage of HIV infection, when the immune system is severely damaged.",
+"pancreatitis":"Inflammation of the pancreas.",
+"appendicitis":"Inflammation of the appendix.",
+"diverticulitis":"Inflammation of small pouches that can form in the wall of the intestine.",
+"gastritis":"Inflammation of the stomach lining.",
+"peptic ulcer":"A sore on the lining of the stomach or upper intestine.",
+"irritable bowel syndrome":"A common condition causing stomach pain, bloating, and changes in bowel habits.",
+"inflammatory bowel disease":"A group of conditions causing chronic inflammation of the digestive tract.",
+"crohn's disease":"A type of inflammatory bowel disease that can affect any part of the digestive tract.",
+"ulcerative colitis":"A type of inflammatory bowel disease that affects the colon and rectum.",
+"celiac disease":"An autoimmune condition where eating gluten damages the small intestine.",
+"psoriasis":"A skin condition causing red, scaly patches.",
+"eczema":"A condition that causes dry, itchy, inflamed skin.",
+"dermatitis":"A general term for skin inflammation.",
+"glaucoma":"An eye condition that damages the optic nerve, often linked to high pressure in the eye.",
+"cataract":"A clouding of the eye's lens that blurs vision.",
+"macular degeneration":"An eye condition that damages central vision, common in older adults.",
+"osteoarthritis":"A type of arthritis caused by wear and tear on joint cartilage over time.",
+"osteomyelitis":"An infection of the bone.",
+"endometriosis":"A condition where tissue similar to the uterine lining grows outside the uterus, often causing pain.",
+"fibromyalgia":"A condition causing widespread muscle pain and tenderness.",
+"migraine":"A type of headache disorder that can cause intense throbbing pain, often with nausea or light sensitivity.",
+"mri":"A scan that uses magnets and radio waves to create detailed images of organs and tissue.",
+"ct scan":"A scan that combines multiple X-ray images to create detailed cross-sections of the body.",
+"ultrasound":"An imaging method that uses sound waves to see inside the body.",
+"x-ray":"An imaging method that uses radiation to see bones and dense tissue.",
+"endoscopy":"A procedure using a thin camera on a tube to look inside the body.",
+"colonoscopy":"A procedure using a camera to examine the inside of the colon.",
+"electrocardiogram":"A test that records the heart's electrical activity, often called an ECG or EKG.",
+"echocardiogram":"An ultrasound test that creates images of the heart.",
+"angiography":"An imaging test that shows blood vessels, often used to find blockages.",
+"mammography":"An X-ray imaging test used to screen for breast cancer.",
+"spirometry":"A test that measures how well the lungs move air in and out.",
+"lumbar puncture":"A procedure that collects fluid from around the spinal cord, often called a spinal tap.",
+"bone marrow biopsy":"A procedure that removes a small sample of bone marrow for testing.",
+"pet scan":"An imaging scan that shows how organs and tissues are functioning, often used to detect cancer.",
+"biopsy":"A procedure that removes a small sample of tissue for testing.",
+"statin":"A type of medicine used to lower cholesterol.",
+"beta blocker":"A type of medicine that slows the heart rate and lowers blood pressure.",
+"ace inhibitor":"A type of medicine that relaxes blood vessels to lower blood pressure.",
+"diuretic":"A medicine that helps the body get rid of excess fluid and salt.",
+"anticoagulant":"A medicine that helps prevent blood clots, sometimes called a blood thinner.",
+"antiplatelet":"A medicine that helps prevent blood cells called platelets from clumping to form clots.",
+"corticosteroid":"A medicine that reduces inflammation and calms the immune system.",
+"nsaid":"A common type of pain reliever that also reduces inflammation, like ibuprofen.",
+"ssri":"A common type of medicine used to treat depression and anxiety.",
+"benzodiazepine":"A type of medicine used to reduce anxiety or help with sleep.",
+"opioid":"A type of strong pain-relieving medicine.",
+"antipsychotic":"A type of medicine used to treat symptoms of certain mental health conditions.",
+"immunosuppressant":"A medicine that reduces the activity of the immune system.",
+"bronchodilator":"A medicine that opens up the airways to make breathing easier.",
+"antihistamine":"A medicine that reduces allergy symptoms.",
+"proton pump inhibitor":"A medicine that reduces the amount of acid the stomach produces.",
+"effect size":"A number that shows how large or meaningful a study's result is, beyond just whether it's statistically significant.",
+"standard deviation":"A number showing how spread out data is around the average.",
+"standard error":"A measure of how much an estimate might vary if a study were repeated.",
+"mean":"The mathematical average of a set of numbers.",
+"median":"The middle value in a set of numbers when they're arranged in order.",
+"outlier":"A data point far outside the normal range of the rest of the data.",
+"confidence interval":"A range of values that likely contains the true result, showing how precise an estimate is.",
+"cochrane review":"A rigorous type of research summary that combines and evaluates evidence from multiple studies.",
+"forest plot":"A chart that visually summarizes results from multiple combined studies.",
+"attrition":"The loss of participants from a study over time.",
+"generalizability":"How well a study's results apply to people or settings beyond the ones studied.",
+"external validity":"How well a study's findings apply to real-world settings outside the study itself.",
+"internal validity":"How confident researchers can be that a study's design actually measured what it intended to.",
+"reproducibility":"Whether a study's results can be obtained again by other researchers using the same methods.",
+"cross-sectional study":"A study that looks at a group of people at a single point in time.",
+"longitudinal study":"A study that follows the same people over an extended period of time.",
+"cohort study":"A study that follows a group of people over time to see who develops a certain outcome.",
+"randomized controlled trial":"A study where people are randomly assigned to different treatment groups to fairly compare results.",
+"in vivo":"Describes research done inside a living organism.",
+"compliance":"How closely a person follows their prescribed treatment or the study's instructions.",
+"adherence":"How consistently a person sticks with a treatment plan over time.",
+"dropout rate":"The percentage of participants who leave a study before it's finished.",
+"crossover study":"A study where the same participants try more than one treatment, usually in a different order.",
+"washout period":"A break between treatments in a study, meant to clear one treatment's effects before starting the next.",
+"telomere":"A protective cap at the end of a chromosome that shortens with age.",
+"crispr":"A gene-editing technology that allows scientists to precisely change DNA.",
+"pcr":"A lab technique used to copy and detect small amounts of DNA.",
+"western blot":"A lab technique used to detect specific proteins in a sample.",
+"elisa":"A lab test used to detect and measure specific antibodies or proteins in a sample.",
+"nucleotide":"One of the building blocks that make up DNA and RNA.",
+"base pair":"Two connected chemical building blocks that form a 'rung' in the DNA structure.",
+"exon":"A section of a gene that carries the instructions used to build a protein.",
+"intron":"A section of a gene that doesn't carry instructions for building a protein.",
+"promoter":"A section of DNA that controls whether a nearby gene is turned on.",
+"knockout":"A genetically modified organism in which a specific gene has been disabled.",
+"transgenic":"Describes an organism that has had a gene from another organism inserted into its DNA.",
+"wild type":"The typical, naturally occurring version of a gene or organism, used as a comparison in research."
+
+  "pathophysiology": "how a disease or condition changes normal body function",
+  "pathophysiological": "related to how a disease changes normal body function",
+  "pathology": "the study or description of disease and abnormal tissue changes",
+  "histopathology": "examining diseased tissue under a microscope",
+  "physiology": "how the body normally works",
+  "anatomical": "related to body structure",
+  "anatomy": "the structure of the body",
+  "hemodynamic": "related to blood flow and pressure",
+  "hemodynamics": "the movement and pressure of blood through the body",
+  "ischemia": "too little blood and oxygen reaching a tissue",
+  "infarction": "tissue death caused by loss of blood supply",
+  "ischemic": "caused by reduced blood flow",
+  "thrombus": "a blood clot that forms inside a blood vessel",
+  "thrombosis": "formation of a blood clot inside a blood vessel",
+  "embolism": "a blockage caused by something traveling through the bloodstream",
+  "embolus": "something traveling through the bloodstream that can block a vessel",
+  "atherosclerosis": "buildup of fatty material and other substances inside arteries",
+  "arteriosclerosis": "hardening and loss of flexibility of arteries",
+  "vasoconstriction": "narrowing of a blood vessel",
+  "vasodilation": "widening of a blood vessel",
+  "perfusion": "blood flow reaching a tissue or organ",
+  "hypoxemia": "low oxygen level in the blood",
+  "hypoxia": "too little oxygen reaching body tissues",
+  "hypercapnia": "too much carbon dioxide in the blood",
+  "acidosis": "too much acid in the blood or body fluids",
+  "alkalosis": "too little acid in the blood or body fluids",
+  "electrolyte": "a mineral in body fluids that carries an electrical charge",
+  "homeostasis": "the body's ability to keep its internal conditions stable",
+  "inflammation": "the body's response to injury or infection",
+  "inflammatory": "related to inflammation",
+  "autoimmune": "caused by the immune system attacking the body's own tissues",
+  "immunomodulatory": "changing or regulating the immune system",
+  "immunosuppressive": "reducing immune system activity",
+  "immunogenic": "able to trigger an immune response",
+  "antigen": "a substance that can trigger an immune response",
+  "antibody": "a protein made by the immune system that recognizes a specific target",
+  "cytokine": "a signaling protein used by immune cells",
+  "interleukin": "a type of immune-system signaling protein",
+  "pathogen": "a germ that can cause disease",
+  "bacteremia": "bacteria present in the bloodstream",
+  "viremia": "virus present in the bloodstream",
+  "sepsis": "a dangerous body-wide response to an infection",
+  "septicemia": "a serious bloodstream infection; the term is often used for sepsis",
+  "endogenous": "coming from within the body",
+  "exogenous": "coming from outside the body",
+  "idiopathic": "having no known cause",
+  "iatrogenic": "caused by medical care or treatment",
+  "nosocomial": "acquired in a healthcare setting",
+  "comorbidity": "another health condition present at the same time",
+  "multimorbidity": "having several health conditions at the same time",
+  "asymptomatic": "having no symptoms",
+  "symptomatic": "causing or showing symptoms",
+  "subclinical": "present but not causing obvious symptoms",
+  "prodrome": "early symptoms that happen before a condition fully develops",
+  "acute": "sudden or short-term",
+  "chronic": "long-lasting or recurring",
+  "recurrent": "happening again after improving",
+  "progressive": "getting worse over time",
+  "benign": "not cancerous or usually not harmful",
+  "malignant": "cancerous and capable of spreading",
+  "metastasis": "spread of cancer from one part of the body to another",
+  "metastatic": "having spread from its original location",
+  "neoplasm": "an abnormal growth of tissue",
+  "dysplasia": "abnormal development or appearance of cells",
+  "hyperplasia": "an increase in the number of cells",
+  "hypertrophy": "an increase in the size of cells or an organ",
+  "atrophy": "shrinkage or wasting away of tissue",
+  "necrosis": "death of body tissue",
+  "apoptosis": "a controlled process in which cells die",
+  "fibrosis": "formation of excess scar tissue",
+  "edema": "swelling caused by extra fluid in tissues",
+  "effusion": "extra fluid collecting around an organ or in a body space",
+  "ascites": "extra fluid collecting in the abdomen",
+  "lymphedema": "swelling caused by buildup of lymph fluid",
+  "exudate": "fluid that leaks from inflamed tissue",
+  "transudate": "fluid that collects because of pressure or protein changes rather than inflammation",
+  "lesion": "an area of abnormal or damaged tissue",
+  "nodule": "a small lump or area of abnormal tissue",
+  "neurodegenerative": "involving progressive damage to nerve cells",
+  "neuroinflammation": "inflammation involving the nervous system",
+  "neuropathy": "damage or disease affecting nerves",
+  "neurotoxicity": "damage to the nervous system caused by a substance",
+  "encephalopathy": "a general disorder or dysfunction of the brain",
+  "encephalitis": "inflammation of the brain",
+  "meningitis": "inflammation of the membranes around the brain and spinal cord",
+  "myelopathy": "disease or damage affecting the spinal cord",
+  "neurovascular": "involving nerves and blood vessels",
+  "cerebral": "related to the brain",
+  "cerebellar": "related to the cerebellum",
+  "cognitive": "related to thinking, memory, attention, or reasoning",
+  "executive function": "mental skills used for planning, organizing, and controlling behavior",
+  "etiology": "cause of a disease or condition",
+  "pathogenesis": "how a disease develops",
+  "prognosis": "expected outcome of a disease or treatment",
+  "differential diagnosis": "list of possible conditions that could explain the symptoms",
+  "diagnostic": "used to identify a disease or condition",
+  "prognostic": "related to predicting the likely outcome",
+  "screening": "testing people for a condition before they have symptoms",
+  "sensitivity": "how well a test identifies people who have a condition",
+  "specificity": "how well a test identifies people who do not have a condition",
+  "false positive": "a test result that says a condition is present when it is not",
+  "false negative": "a test result that says a condition is absent when it is present",
+  "biopsy": "removing a small tissue sample for examination",
+  "histology": "the study of tissues under a microscope",
+  "cytology": "the study of individual cells",
+  "serology": "testing blood for antibodies or other immune markers",
+  "hematologic": "related to blood or blood-forming tissues",
+  "hematopoiesis": "the process of making blood cells",
+  "anemia": "a condition in which the blood has too little healthy red-cell capacity",
+  "leukocytosis": "an unusually high white blood cell count",
+  "leukopenia": "an unusually low white blood cell count",
+  "thrombocytopenia": "an unusually low platelet count",
+  "coagulopathy": "a problem with blood clotting",
+  "hemostasis": "the process that stops bleeding",
+  "coagulation": "the process by which blood forms clots",
+  "fibrinolysis": "the process of breaking down blood clots",
+  "pharmacokinetics": "how the body absorbs, distributes, breaks down, and removes a drug",
+  "pharmacodynamics": "how a drug affects the body",
+  "bioavailability": "how much of a drug reaches the bloodstream and can be used by the body",
+  "half-life": "the time it takes for half of a drug to leave the body",
+  "metabolism": "the chemical processes the body uses to change substances",
+  "metabolite": "a substance produced when the body breaks down another substance",
+  "clearance": "how quickly the body removes a drug from the blood",
+  "absorption": "how a substance enters the bloodstream",
+  "distribution": "how a drug or substance spreads through the body",
+  "excretion": "how the body removes a substance",
+  "therapeutic": "intended to treat a condition",
+  "therapeutic index": "a comparison between a drug's effective dose and harmful dose",
+  "dose-response": "how an effect changes as the dose changes",
+  "dose-dependent": "changing as the dose changes",
+  "titration": "gradually adjusting a treatment dose",
+  "contraindication": "a reason a treatment should not be used",
+  "precaution": "a situation where extra care is needed",
+  "prophylaxis": "treatment given to prevent a disease or complication",
+  "prophylactic": "intended to prevent a disease or complication",
+  "adherence": "how closely a person follows a treatment plan",
+  "compliance": "how closely a person follows a treatment plan",
+  "placebo": "an inactive treatment used for comparison",
+  "blinded": "kept unaware of which treatment was given",
+  "double-blind": "both participants and researchers do not know who received which treatment",
+  "randomized": "assigned to groups by chance",
+  "allocation": "assignment to a study group or treatment",
+  "intervention": "the treatment or action being tested",
+  "endpoint": "a specific outcome measured in a study",
+  "surrogate endpoint": "a substitute measurement used instead of a direct health outcome",
+  "primary endpoint": "the main outcome a study is designed to measure",
+  "secondary endpoint": "an additional outcome measured in a study",
+  "confounder": "another factor that can affect the result and make a relationship look different",
+  "confounding": "when another factor affects the apparent relationship between two things",
+  "bias": "a systematic error that can distort a study's results",
+  "selection bias": "error caused by how people are selected for a study",
+  "recall bias": "error caused by differences in how accurately people remember past events",
+  "measurement bias": "error caused by how something is measured",
+  "attrition": "loss of participants during a study",
+  "generalizability": "how well study results apply to other people or settings",
+  "external validity": "how well study findings apply outside the study",
+  "internal validity": "how confidently a study's result reflects a true effect within the study",
+  "reproducibility": "how consistently the same result can be obtained again",
+  "replication": "repeating a study to see whether similar results occur",
+  "cohort": "a group of people followed in a study",
+  "cross-sectional": "measured at one point in time",
+  "longitudinal": "followed over a period of time",
+  "prospective": "following people forward from the start of a study",
+  "retrospective": "looking back at information from the past",
+  "observational": "studying what happens without assigning a treatment",
+  "randomized controlled trial": "a trial where people are assigned to treatments by chance",
+  "case-control": "a study comparing people with a condition to similar people without it",
+  "case series": "a report describing a group of people with a similar condition",
+  "meta-analysis": "an analysis that combines results from multiple studies",
+  "systematic review": "a review that uses a planned method to find and evaluate studies",
+  "heterogeneity": "important differences among the studies or people being compared",
+  "statistically significant": "unlikely to be explained by chance alone according to the study's statistical test",
+  "confidence interval": "a range showing how uncertain an estimate is",
+  "odds ratio": "a measure comparing the odds of an outcome between groups",
+  "risk ratio": "a measure comparing the risk of an outcome between groups",
+  "hazard ratio": "a measure comparing how quickly an event occurs between groups over time",
+  "relative risk": "the risk in one group compared with another group",
+  "absolute risk": "the actual chance that an event will happen",
+  "absolute risk reduction": "how much the actual risk decreases between two groups",
+  "number needed to treat": "how many people need treatment for one additional person to benefit",
+  "number needed to harm": "how many people need treatment for one additional harmful event to occur",
+  "p-value": "a measure used to assess how compatible the data are with the study's no-effect assumption",
+  "null hypothesis": "the assumption that there is no real difference or effect",
+  "regression": "a statistical method for examining relationships between variables",
+  "multivariate": "considering several factors at the same time",
+  "stratified": "divided into groups based on a characteristic",
+  "continuous variable": "a measurement that can take many values within a range",
+  "categorical variable": "a variable divided into named groups",
+  "incidence": "the number of new cases occurring in a population over a period of time",
+  "prevalence": "how many people in a population have a condition at a given time",
+  "morbidity": "illness or health problems caused by a condition",
+  "mortality": "death or the death rate",
+  "relative efficacy": "how well one treatment works compared with another under study conditions",
+  "effectiveness": "how well a treatment works in everyday use",
+  "efficacy": "how well a treatment works under controlled conditions",
+  "noninferiority": "showing that a treatment is not meaningfully worse than the comparison treatment",
+  "superiority": "showing that one treatment works better than another",
+  "equivalence": "showing that two treatments have sufficiently similar effects",
+  "intention-to-treat": "an analysis that keeps people in the groups they were originally assigned to",
+  "per-protocol": "an analysis limited to people who followed the study plan",
+  "washout": "a period without a treatment to allow its effects to wear off",
+  "crossover": "a study design in which participants switch between treatments",
+  "placebo-controlled": "compared with an inactive treatment",
+};
+function pluralPattern(term){
+  const escaped=term.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  if(/[^aeiou]y$/i.test(term))return escaped.slice(0,-1)+"(?:y|ies)";
+  if(/(s|x|z|ch|sh)$/i.test(term))return escaped+"(?:es)?";
+  return escaped+"s?";
+}
+const glossaryRegex=new RegExp("\\b("+Object.keys(glossary).sort((a,b)=>b.length-a.length).map(pluralPattern).join("|")+")\\b","gi");
+
+function normalizeTerm(m){
+  const lower=m.toLowerCase();
+  if(glossary[lower])return lower;
+  if(lower.endsWith("ies") && glossary[lower.slice(0,-3)+"y"])return lower.slice(0,-3)+"y";
+  if(lower.endsWith("es") && glossary[lower.slice(0,-2)])return lower.slice(0,-2);
+  if(lower.endsWith("s") && glossary[lower.slice(0,-1)])return lower.slice(0,-1);
+  return lower;
+}
+
+function annotateComplexTerms(text){
+  if(!text)return"";
+  return esc(text).replace(glossaryRegex,m=>'<span class="term" tabindex="0" role="button" data-term="'+normalizeTerm(m)+'">'+m+'</span>');
+}
+
+const replacements=[
+  [/cardiovascular/gi,"heart and blood vessel"],
+  [/hypertension/gi,"high blood pressure"],
+  [/hypotension/gi,"low blood pressure"],
+  [/myocardial infarction/gi,"heart attack"],
+  [/cerebrovascular accident/gi,"stroke"],
+  [/malignancy|malignant/gi,"cancer"],
+  [/neoplasm/gi,"tumor"],
+  [/oncology/gi,"cancer care"],
+  [/etiology/gi,"cause"],
+  [/pathogenesis/gi,"how a disease develops"],
+  [/morbidity/gi,"illness"],
+  [/mortality/gi,"death rate"],
+  [/incidence/gi,"number of new cases"],
+  [/prevalence/gi,"how common it is"],
+  [/adverse events?/gi,"unwanted effects or problems"],
+  [/randomized controlled trial/gi,"randomized trial"],
+  [/randomised controlled trial/gi,"randomized trial"],
+  [/randomized(?!\s+(?:trial|study))/gi,"assigned by chance"],
+  [/randomised(?!\s+(?:trial|study))/gi,"assigned by chance"],
+  [/cohort (participants|subjects|members)/gi,"people in the group being studied"],
+  [/cohort (mice|mouse|rats?|animals|rodents)/gi,"$1 in the study group"],
+  [/participants?/gi,"people"],
+  [/subjects?/gi,"people"],
+  [/intervention/gi,"treatment"],
+  [/outcomes?/gi,"results"],
+  [/cohort study/gi,"group study that follows people over time"],
+  [/cohort/gi,"group followed over time"],
+  [/observational/gi,"based on observation"],
+  [/retrospective/gi,"looking back at past data"],
+  [/prospective/gi,"following people forward over time"],
+  [/placebo/gi,"inactive treatment"],
+  [/efficacy study/gi,"study of how well a treatment works"],
+  [/efficacy/gi,"how well a treatment works"],
+  [/effectiveness/gi,"how well a treatment works in everyday use"],
+  [/confidence interval/gi,"range showing uncertainty in the estimate"],
+  [/odds ratio/gi,"odds comparison"],
+  [/hazard ratio/gi,"comparison of risk over time"],
+  [/association/gi,"link"],
+  [/correlation/gi,"relationship"],
+  [/demonstrated/gi,"showed"],
+  [/utilized|utilised/gi,"used"],
+  [/approximately/gi,"about"],
+  [/subsequently/gi,"later"],
+  [/therefore/gi,"so"],
+  [/however/gi,"but"],
+  [/prior to/gi,"before"],
+  [/in addition/gi,"also"],
+  [/individuals/gi,"people"],
+  [/determine/gi,"find out"],
+  [/indicate/gi,"show"],
+  [/additional/gi,"extra"],
+  [/biomarker/gi,"biological marker"],
+  [/pharmacokinetics/gi,"how the drug moves through the body"],
+  [/pharmacodynamics/gi,"how the drug affects the body"],
+  [/double-blind/gi,"blinded"],
+  [/single-blind/gi,"partly blinded"],
+  [/meta-analysis/gi,"analysis that combines several studies"],
+  [/systematic review/gi,"review that uses a planned method"],
+  [/cross-sectional/gi,"measured at one point in time"],
+  [/longitudinal/gi,"followed over time"],
+  [/biopsy/gi,"tissue sample"],
+  [/in vitro/gi,"in a lab, outside a living body"],
+  [/in vivo/gi,"in a living body"],
+  [/p-value/gi,"p-value"],
+  [/confounding/gi,"other factors that could affect the result"],
+  [/systolic blood pressure/gi,"top blood pressure number"],
+  [/diastolic blood pressure/gi,"bottom blood pressure number"],
+  [/systolic/gi,"top blood pressure"],
+  [/diastolic/gi,"bottom blood pressure"],
+  [/comorbidities|comorbidity/gi,"other health conditions"],
+  [/heterogeneity/gi,"differences between study results"],
+  [/exacerbate/gi,"make worse"],
+  [/ameliorate/gi,"improve"],
+  [/attenuate/gi,"reduce"],
+  [/elucidate/gi,"clarify"],
+  [/underscore/gi,"highlight"],
+  [/postulate/gi,"suggest"],
+  [/it was hypothesized that/gi,"researchers expected that"],
+  [/we hypothesized that/gi,"we expected that"],
+  [/hypothesized/gi,"suggested as a possible explanation"],
+  [/hypothesize/gi,"suggest as a possible explanation"],
+  [/furthermore/gi,"also"],
+  [/moreover/gi,"also"],
+  [/nonetheless/gi,"still"],
+  [/notwithstanding/gi,"even so"],
+  [/concomitant/gi,"happening at the same time"],
+  [/pertaining to/gi,"about"],
+  [/facilitate/gi,"help"],
+  [/utilize/gi,"use"],
+  [/prophylaxis/gi,"preventive treatment"],
+  [/prophylactic/gi,"preventive"],
+  [/iatrogenic/gi,"caused by medical treatment"],
+  [/idiopathic/gi,"with no known cause"],
+  [/asymptomatic/gi,"with no symptoms"],
+  [/palliative/gi,"focused on comfort"],
+  [/neoadjuvant/gi,"given before the main treatment"],
+  [/adjuvant therapy/gi,"additional treatment"],
+  [/monotherapy/gi,"treatment with one drug"],
+  [/polypharmacy/gi,"taking several medicines"],
+  [/contraindicated/gi,"not recommended"],
+  [/titration|titrate[ds]?/gi,"gradually adjusting the dose"],
+  [/washout period/gi,"break between treatments"],
+  [/crossover trial/gi,"trial where treatments are switched"],
+  [/non-inferiority/gi,"shown to be no worse than"],
+  [/surrogate endpoint/gi,"stand-in measurement"],
+  [/per-protocol/gi,"only counting people who followed the study plan"],
+  [/intention-to-treat study/gi,"analysis that keeps people in their original groups"],
+  [/intention-to-treat analysis/gi,"analysis that keeps people in their original groups"],
+  [/intention-to-treat/gi,"keeping people in their original groups"],
+  [/phenotype/gi,"observable traits"],
+  [/genotype/gi,"genetic makeup"],
+  [/epigenetic/gi,"related to how genes are turned on or off"],
+  [/bioavailability/gi,"how much of a drug reaches the bloodstream"],
+  [/half-life/gi,"time it takes half a drug dose to leave the body"],
+  [/stratified/gi,"divided into groups"],
+  [/multivariate/gi,"considering several factors at once"],
+  [/univariate/gi,"looking at one factor at a time"],
+  [/logistic regression model/gi,"statistical model used to predict an outcome"],
+  [/logistic regression/gi,"statistical method used to predict an outcome"],
+  [/regression analysis/gi,"statistical method for finding relationships"],
+  [/null hypothesis/gi,"assumption that there is no real effect"],
+  [/in situ/gi,"in its original place"],
+  [/immunocompromised/gi,"having a weakened immune system"],
+  [/nosocomial/gi,"caught in a hospital"],
+  [/sequela[e]?/gi,"lasting effects after an illness or injury"],
+  [/exclusion criteria/gi,"reasons someone could not join the study"],
+  [/inclusion criteria/gi,"requirements to join the study"],
+  [/refractory/gi,"not responding to treatment"],
+  [/relapse rate/gi,"rate at which the condition comes back"],
+  [/relapse/gi,"condition coming back"],
+  [/remission/gi,"period when the disease is not active"],
+  [/etiological/gi,"related to the cause"],
+  [/notably/gi,"especially"],
+  [/albeit/gi,"even though"],
+  [/vis-a-vis|vis-à-vis/gi,"compared with"],
+  [/inasmuch as/gi,"because"],
+  [/in the context of/gi,"when considering"],
+  [/with respect to/gi,"about"],
+  [/it is noteworthy that/gi,"importantly"],
+  [/the (present|current) study/gi,"this study"],
+  [/the aim of (the|this) study was to/gi,"this study aimed to"],
+  [/the purpose of (the|this) study was to/gi,"this study aimed to"],
+  [/this study aimed to/gi,"this study aimed to"],
+  [/was performed/gi,"was done"],
+  [/were performed/gi,"were done"],
+  [/was conducted/gi,"was done"],
+  [/were conducted/gi,"were done"],
+  [/was administered/gi,"was given"],
+  [/were administered/gi,"were given"],
+  [/administered/gi,"given"],
+  [/orally/gi,"by mouth"],
+  [/intravenously/gi,"through an IV"],
+  [/subcutaneously/gi,"under the skin"],
+  [/intramuscularly/gi,"into a muscle"],
+  [/was observed/gi,"was seen"],
+  [/were observed/gi,"were seen"],
+  [/revealed that/gi,"showed that"],
+  [/revealed/gi,"showed"],
+  [/yielded/gi,"produced"],
+  [/in comparison (to|with)/gi,"compared with"],
+  [/compared with/gi,"compared with"],
+  [/was found to be/gi,"was"],
+  [/were found to be/gi,"were"],
+  [/the majority of/gi,"most"],
+  [/a minority of/gi,"a few"],
+  [/a substantial (number|proportion) of/gi,"many"],
+  [/a small (number|proportion) of/gi,"a few"],
+  [/on the other hand/gi,"in contrast"],
+  [/despite/gi,"even though"],
+  [/notable/gi,"important"],
+  [/data were collected/gi,"data was collected"],
+  [/data was collected/gi,"data was collected"],
+  [/was extracted/gi,"was taken from"],
+  [/was calculated/gi,"was calculated"],
+  [/was assessed/gi,"was checked"],
+  [/were assessed/gi,"were checked"],
+  [/was evaluated/gi,"was checked"],
+  [/were evaluated/gi,"were checked"],
+  [/eligible participants/gi,"people who qualified"],
+  [/eligibility criteria/gi,"requirements to take part"],
+  [/informed consent/gi,"agreement after being told the details"],
+  [/institutional review board/gi,"ethics review committee"],
+  [/adverse reaction/gi,"bad reaction"],
+  [/well tolerated/gi,"caused few problems"],
+  [/poorly tolerated/gi,"caused many problems"],
+  [/dose-dependent/gi,"changes with the dose"],
+  [/time-dependent/gi,"changes over time"],
+  [/baseline/gi,"starting point"],
+  [/follow-up/gi,"later check-in"],
+  [/statistically robust/gi,"supported by strong statistical evidence"],
+  [/robust evidence/gi,"strong evidence"],
+  [/preliminary (results|findings|data)/gi,"early $1"],
+  [/further research is (needed|warranted)/gi,"more research is needed"],
+  [/warrants further (study|investigation)/gi,"needs more research"],
+  [/in a dose-dependent manner/gi,"more with higher doses"],
+  [/well-established/gi,"well known"],
+  [/widely recognized/gi,"widely known"],
+  [/is characterized by/gi,"involves"],
+  [/are characterized by/gi,"involve"],
+  [/plays a (key|critical|crucial) role/gi,"is important"],
+  [/play a (key|critical|crucial) role/gi,"are important"],
+  [/a growing body of evidence/gi,"more research"],
+  [/limited data (exist|exists|are available)/gi,"there is not much research yet"],
+  [/remains unclear/gi,"is still not clear"],
+  [/remains poorly understood/gi,"is still not well understood"],
+  [/in the setting of/gi,"in cases of"],
+  [/is indicative of/gi,"suggests"],
+  [/are indicative of/gi,"suggest"]
+];
+
+function simplify(raw,level){
+  if(!raw)return"";
+
+  let s=raw.replace(/^[A-Z][A-Z\s\/&-]{2,}:\s*/,"");
+
+  // Apply only substitutions that preserve the study's scientific meaning.
+  for(const [a,b] of replacements)s=s.replace(a,b);
+
+  if(level==="middle"||level==="simple"){
+    s=s.replace(/\bcommence(d|s)?\b/gi,"start$1")
+      .replace(/\bconsequently\b/gi,"so")
+      .replace(/\bobtain(ed|s)?\b/gi,"get$1")
+      .replace(/\bregarding\b/gi,"about")
+      .replace(/\bsufficient\b/gi,"enough")
+      .replace(/\bnumerous\b/gi,"many")
+      .replace(/\bconsiderable\b/gi,"large")
+      .replace(/\butilis(e|ed|ation)\b/gi,"use")
+      .replace(/\bcomprised of\b/gi,"made up of")
+      .replace(/\bin order to\b/gi,"to")
+      .replace(/\bas a result of\b/gi,"because of")
+      .replace(/\bdue to the fact that\b/gi,"because")
+            .replace(/\bconducted\b/gi,"done")
+      .replace(/\bexhibited\b/gi,"showed")
+      .replace(/\bindividuals?\b/gi,"people")
+      .replace(/\bterminate(d|s)?\b/gi,"end$1")
+      .replace(/\bsubsequent(ly)?\b/gi,"later")
+      .replace(/\bpreceding\b/gi,"earlier")
+      .replace(/\bin the event that\b/gi,"if")
+      .replace(/\bwith regard to\b/gi,"about")
+      .replace(/\bfor the purpose of\b/gi,"to")
+      .replace(/\bpertains? to\b/gi,"is about")
+      .replace(/\bnecessitate[ds]?\b/gi,"require")
+      .replace(/\bappear(ed|s)? to\b/gi,"seem$1 to")
+      .replace(/\bin the majority of cases\b/gi,"usually")
+      .replace(/\bwas administered to\b/gi,"was given to");
+  }
+
+  if(level==="simple"){
+    // L1 is a true plain-language pass: simplify terminology and sentence
+    // wording, but do not remove study facts, numbers, qualifiers, or results.
+    const l1Words=[
+      [/administered/gi,"given"],
+      [/adherence/gi,"sticking with the treatment"],
+      [/analyze[ds]?/gi,"study"],
+      [/analysed/gi,"studied"],
+      [/applicable/gi,"useful for"],
+      [/ascertain/gi,"find out"],
+      [/assessed/gi,"checked"],
+      [/attributable to/gi,"caused by"],
+      [/baseline/gi,"starting point"],
+      [/beneficial/gi,"helpful"],
+      [/cessation/gi,"stopping"],
+      [/clinical/gi,"medical"],
+      [/clinically/gi,"medically"],
+      [/concomitant/gi,"at the same time"],
+      [/consent/gi,"agreement"],
+      [/constitutes?/gi,"makes up"],
+      [/criterion/gi,"requirement"],
+      [/criteria/gi,"requirements"],
+      [/discontinued/gi,"stopped"],
+      [/duration/gi,"length of time"],
+      [/eligible/gi,"qualified"],
+      [/enrolled/gi,"joined the study"],
+      [/exposure/gi,"contact with"],
+      [/feasible/gi,"possible"],
+      [/incorporate[ds]?/gi,"include"],
+      [/induce[ds]?/gi,"cause"],
+      [/inhibit(ed|s|ion)?/gi,"block"],
+      [/initiate[ds]?/gi,"start"],
+      [/interim/gi,"early"],
+      [/investigate[ds]?/gi,"study"],
+      [/manifested/gi,"appeared"],
+      [/mechanism/gi,"how it works"],
+      [/mitigate[ds]?/gi,"reduce"],
+      [/objective/gi,"goal"],
+      [/obtain(?:ed|s)?/gi,"get"],
+      [/parameter/gi,"measure"],
+      [/predominantly/gi,"mostly"],
+      [/prevalent/gi,"common"],
+      [/prior/gi,"before"],
+      [/protocol/gi,"study plan"],
+      [/quantify/gi,"measure"],
+      [/recurrence/gi,"return"],
+      [/regimen/gi,"treatment plan"],
+      [/remained stable/gi,"stayed the same"],
+      [/requirement/gi,"need"],
+      [/respective/gi,"each"],
+      [/retained/gi,"kept"],
+      [/sequelae/gi,"lasting effects"],
+      [/significantly/gi,"by a meaningful amount"],
+      [/subsequent/gi,"later"],
+      [/terminate[ds]?/gi,"ended"],
+      [/underwent/gi,"had"],
+      [/utilization/gi,"use"],
+      [/validate[ds]?/gi,"check"],
+      [/versus/gi,"compared with"],
+      [/via/gi,"through"],
+      [/whereas/gi,"while"],
+      [/thereafter/gi,"after that"],
+      [/therein/gi,"in it"],
+      [/thus/gi,"so"],
+      [/hence/gi,"so"],
+      [/approximately/gi,"about"],
+      [/predicted/gi,"expected"],
+      [/indicate[ds]?/gi,"show"],
+      [/demonstrate[ds]?/gi,"show"],
+      [/evaluate[ds]?/gi,"check"],
+      [/determine[ds]?/gi,"find out"],
+      [/outcome/gi,"result"],
+      [/intervention/gi,"treatment"],
+      [/participant/gi,"person in the study"],
+      [/participants/gi,"people in the study"],
+      [/subjects?/gi,"people in the study"],
+      [/cohort/gi,"study group"],
+      [/incidence/gi,"new cases"],
+      [/prevalence/gi,"how common it is"],
+      [/morbidity/gi,"illness"],
+      [/mortality/gi,"death"],
+      [/etiology/gi,"cause"],
+      [/pathology/gi,"disease changes"],
+      [/prognosis/gi,"expected outcome"],
+      [/symptomatic/gi,"having symptoms"],
+      [/asymptomatic/gi,"without symptoms"],
+      [/acute/gi,"sudden or short-term"],
+      [/chronic/gi,"long-term"],
+      [/exacerbation/gi,"worsening"],
+      [/remission/gi,"period when the disease is less active"],
+      [/relapse/gi,"return of the condition"],
+      [/adverse/gi,"unwanted"],
+      [/adverse event/gi,"unwanted problem"],
+      [/efficacy/gi,"how well it works"],
+      [/effectiveness/gi,"how well it works in real life"],
+      [/statistically significant/gi,"unlikely to be due to chance alone"],
+      [/confidence interval/gi,"range showing how uncertain the estimate is"],
+      [/odds ratio/gi,"comparison of odds"],
+      [/hazard ratio/gi,"comparison of risk over time"],
+      [/correlation/gi,"link"],
+      [/association/gi,"link"],
+      [/causal relationship/gi,"cause-and-effect relationship"],
+      [/confounding factor/gi,"other factor that could affect the result"],
+      [/confounders?/gi,"other factors that could affect the result"],
+      [/heterogeneity/gi,"differences between studies"],
+      [/generalizability/gi,"how well the results apply to other people"],
+      [/external validity/gi,"how well the results apply outside the study"],
+      [/internal validity/gi,"how well the study measured what it intended to measure"],
+      [/randomized controlled trial/gi,"trial where people are assigned by chance"],
+      [/randomised controlled trial/gi,"trial where people are assigned by chance"],
+      [/randomized trial/gi,"trial where people are assigned by chance"],
+      [/randomised trial/gi,"trial where people are assigned by chance"],
+      [/observational study/gi,"study that observes people without assigning a treatment"],
+      [/cross-sectional study/gi,"study that looks at people at one point in time"],
+      [/longitudinal study/gi,"study that follows people over time"],
+      [/retrospective study/gi,"study that looks back at past records"],
+      [/prospective study/gi,"study that follows people forward over time"],
+      [/double-blind/gi,"where neither the participants nor researchers know who gets which treatment"],
+      [/single-blind/gi,"where one side does not know which treatment was given"],
+      [/placebo/gi,"inactive treatment"],
+      [/control group/gi,"comparison group"],
+      [/randomly assigned/gi,"assigned by chance"],
+      [/statistical analysis/gi,"math used to study the results"],
+      [/regression analysis/gi,"math used to find relationships between factors"],
+      [/meta-analysis/gi,"analysis that combines results from several studies"],
+      [/systematic review/gi,"review that uses a planned method to find and assess studies"],
+      [/biomarker/gi,"measurable sign in the body"],
+      [/pharmacokinetics/gi,"how the body handles a drug"],
+      [/pharmacodynamics/gi,"how a drug affects the body"],
+      [/bioavailability/gi,"how much of a drug reaches the bloodstream"],
+      [/half-life/gi,"time it takes for half of a drug to leave the body"],
+      [/contraindicated/gi,"not recommended because it could be harmful"],
+      [/prophylaxis/gi,"treatment used to prevent a problem"],
+      [/prophylactic/gi,"used to prevent a problem"],
+      [/iatrogenic/gi,"caused by medical treatment"],
+      [/idiopathic/gi,"with no known cause"],
+      [/immunocompromised/gi,"having a weakened immune system"],
+      [/nosocomial/gi,"caught in a hospital"],
+      [/in vitro/gi,"in a lab outside a living body"],
+      [/in vivo/gi,"inside a living body"],
+      [/ex vivo/gi,"outside the body using living tissue"],
+      [/phenotype/gi,"observable traits"],
+      [/genotype/gi,"genetic makeup"],
+      [/epigenetic/gi,"related to how genes are turned on or off"]
+    ];
+    for(const [a,b] of l1Words)s=s.replace(a,b);
+    s=s.replace(/\bsubstantial\b/gi,"large")
+      .replace(/\bapproximately\b/gi,"about")
+      .replace(/\bindicates that\b/gi,"shows")
+      .replace(/\bin conjunction with\b/gi,"with")
+      .replace(/\bfacilitates?\b/gi,"helps")
+      .replace(/\bdemonstrates?\b/gi,"shows")
+      .replace(/\brequires?\b/gi,"needs")
+      .replace(/\bapproximately equal to\b/gi,"about the same as")
+      .replace(/\bin the absence of\b/gi,"without")
+      .replace(/\bin the presence of\b/gi,"with")
+      .replace(/\bas well as\b/gi,"and")
+      .replace(/\ba variety of\b/gi,"several")
+      .replace(/\bconsequently,?\s*/gi,"so ")
+      .replace(/\bcurrently\b/gi,"now");
+  }
+
+  // Do not split sentences at commas. Commas often carry important
+  // scientific relationships and breaking them can change the meaning.
+  // Preserve uncertainty language exactly; never turn "may/could/might"
+  // into a definite statement during simplification.
+  s=s.replace(/;\s+/g,". ");
+  s=s.replace(/\s{2,}/g," ");
+  s=s.replace(/\s+\./g,".");
+  s=collapseDoubleDeterminers(s);
+  s=fixArticleAgreement(s);
+  s=cleanupSimplifiedText(s);
+  s=capitalizeSentences(s);
+
+  return s.trim();
+}
+function cleanupSimplifiedText(s){
+  if(!s)return"";
+
+  // Repair common artifacts created by phrase substitutions.
+  s=s.replace(/\s+,/g,",")
+    .replace(/,\s*\./g,".")
+    .replace(/\.\s*,/g,". ")
+    .replace(/\s{2,}/g," ")
+    .replace(/\bthe people who qualified\b/gi,"people who qualified")
+    .replace(/\bthe people\b/gi,"people")
+    .replace(/\ba people\b/gi,"people")
+    .replace(/\ban people\b/gi,"people")
+    .replace(/\bpeople were\b/gi,"people were")
+    .replace(/\bdata was collected\b/gi,"data was collected")
+    .replace(/\bdata were collected\b/gi,"data was collected")
+    .replace(/\bthis study aimed to aim to\b/gi,"this study aimed to")
+    .replace(/\bthis study aimed to wanted to\b/gi,"this study aimed to")
+    .replace(/\bwas done to\b/gi,"was done to")
+    .replace(/\bwere done to\b/gi,"were done to")
+    .replace(/\bshowed that that\b/gi,"showed that")
+    .replace(/\bsuggests that that\b/gi,"suggests that")
+    .replace(/\babout about\b/gi,"about")
+    .replace(/\bmore research is needed is needed\b/gi,"more research is needed")
+    .replace(/\bnot not\b/gi,"not")
+    .replace(/\bis is\b/gi,"is")
+    .replace(/\bare are\b/gi,"are")
+    .replace(/\bwas was\b/gi,"was")
+    .replace(/\bwere were\b/gi,"were");
+
+  // Remove empty sentence fragments.
+  s=s.replace(/(?:^|[.!?]\s+)(?:also|but|so|and)\s*(?=[.!?]|$)/gi,"");
+
+  return s.trim();
+}
+
+function collapseDoubleDeterminers(s){
+  // A replacement's output occasionally starts with its own article/determiner
+  // right where the original text already had one ("a a X", "the the X").
+  // Collapse any run of consecutive determiners down to the last one.
+  return s.replace(/\b(?:an?|the)\s+(?=(?:an?|the)\b)/gi,"");
+}
+
+function capitalizeSentences(s){
+  return s.replace(/(^\s*|[.!?]\s+)([a-z])/g,(m,prefix,letter)=>prefix+letter.toUpperCase());
+}
+
+function fixArticleAgreement(s){
+  const AN_EXCEPTIONS=/^(hour|honest|honor|honou|heir)/i;
+  const A_EXCEPTIONS=/^(uni|use[rd]?|usual|usef|utensil|europe|one|ubiquit)/i;
+  return s.replace(/\b([Aa])(n?)\s+([A-Za-z][\w-]*)/g,(m,artLetter,nSuffix,word)=>{
+    const wasAn=!!nSuffix;
+    let needsAn;
+    if(AN_EXCEPTIONS.test(word))needsAn=true;
+    else if(A_EXCEPTIONS.test(word))needsAn=false;
+    else needsAn=/^[aeiou]/i.test(word);
+    if(needsAn===wasAn)return m;
+    return artLetter+(needsAn?"n":"")+" "+word;
+  });
+}
+
+const SENTENCE_ABBR_RE=new RegExp("\\b("+[
+  "e\\.g","i\\.e","et al","etc","approx","cf","viz","vs","fig","eq",
+  "jr","sr","st","dr","mr","mrs","ms","prof","mt","vol","pp","dept","univ",
+  "min","sec","hr","mo","wk","yr","mg","ml","kg","cm","mm","km",
+  "a\\.m","p\\.m","i\\.v","p\\.o","b\\.i\\.d","t\\.i\\.d","q\\.i\\.d","q\\.d",
+  "u\\.s","u\\.k","inc","ltd","corp","no"
+].join("|")+")\\.","gi");
+
+function splitSentences(text){
+  if(!text)return[];
+  const PH="\u0001";
+  const protectedText=text.replace(SENTENCE_ABBR_RE,m=>m.slice(0,-1)+PH);
+  const parts=protectedText.split(/(?<=[.!?])\s+(?=[A-Z0-9"'(\u2018\u201C])/);
+  return parts.map(s=>s.replace(new RegExp(PH,"g"),".").trim()).filter(Boolean);
+}
+
+function classifySentencesRaw(text,limits){
+  const sentences=splitSentences(text);
+  const goalRe=/\b(aim|objective|purpose|sought|investigate|examine|assess|evaluate|hypothesiz)/i;
+  const howRe=/\b(method|design|recruit|randomly|assigned|conducted|enrolled|collected|measured|performed|cohort|trial included|participants were|we (used|analyzed|analysed)|animals|mice|rats|rodents|cell(s)? (were|was)|cultured)/i;
+  const concRe=/\b(conclu|result|found|showed|demonstrat|suggest|indicat|associat|increas|decreas|higher|lower)/i;
+  const goal=[],how=[],conclusion=[],unmatched=[];
+  sentences.forEach(sen=>{
+    let matched=false;
+    // Give each sentence one primary job. This prevents the same sentence
+    // from appearing in multiple simplified paragraphs.
+    if(goalRe.test(sen)&&(!limits||goal.length<limits.goal)){
+      goal.push(sen); matched=true;
+    }else if(howRe.test(sen)&&(!limits||how.length<limits.how)){
+      how.push(sen); matched=true;
+    }else if(concRe.test(sen)&&(!limits||conclusion.length<limits.conclusion)){
+      conclusion.push(sen); matched=true;
+    }
+    if(!matched)unmatched.push(sen);
+  });
+  return {goal:goal.join(" "),how:how.join(" "),conclusion:conclusion.join(" "),unmatched:unmatched.join(" ")};
+}
+
+function classifyBySections(sections){
+  if(!sections || !sections.length)return null;
+  const hasLabels=sections.some(s=>s.label);
+  if(!hasLabels)return null;
+  const goalRe=/BACKGROUND|OBJECTIVE|AIM|PURPOSE|INTRODUCTION/;
+  const howRe=/METHODS?|DESIGN|SETTING|PARTICIPANTS?|INTERVENTIONS?|PATIENTS|MATERIALS/;
+  const concRe=/RESULTS?|CONCLUSIONS?|FINDINGS|INTERPRETATION|DISCUSSION/;
+  const denyRe=/^(KEYWORDS?|FUNDING|FINANCIAL SUPPORT|ACKNOWLEDGE?MENTS?|CONFLICTS? OF INTEREST|COMPETING INTERESTS?|DISCLOSURES?|TRIAL REGISTRATION|REGISTRATION( NUMBER)?|CLINICALTRIALS\.GOV( IDENTIFIER)?|ETHICS( APPROVAL)?|ABBREVIATIONS?|(DATA )?AVAILABILITY|AUTHOR CONTRIBUTIONS?|SUPPLEMENTARY( MATERIALS?)?|HIGHLIGHTS?|CITATION|COPYRIGHT|IMPLICATIONS FOR PRACTICE)\b/;
+  let goal=[],how=[],conclusion=[],other=[];
+  sections.forEach(s=>{
+    const label=(s.label||"").trim();
+    if(label&&denyRe.test(label))return;
+    const hitGoal=goalRe.test(label),hitHow=howRe.test(label),hitConc=concRe.test(label);
+    const hitCount=[hitGoal,hitHow,hitConc].filter(Boolean).length;
+    if(hitCount>1){
+      const parts=classifySentencesRaw(s.text);
+      if(parts.goal)goal.push(parts.goal);
+      if(parts.how)how.push(parts.how);
+      if(parts.conclusion)conclusion.push(parts.conclusion);
+      if(parts.unmatched)other.push(parts.unmatched);
+    }else if(hitGoal)goal.push(s.text);
+    else if(hitHow)how.push(s.text);
+    else if(hitConc)conclusion.push(s.text);
+    else other.push(s.text);
+  });
+  if(other.length&&!goal.length&&!how.length&&!conclusion.length){
+    conclusion=other;
+  }
+  return {
+    goal:goal.join(" ")||null,
+    how:how.join(" ")||null,
+    conclusion:conclusion.join(" ")||null
+  };
+}
+
+function classifyHeuristically(fullText){
+  const sentences=splitSentences(fullText);
+  if(!sentences.length)return{goal:"",how:"",conclusion:""};
+
+  const parts=classifySentencesRaw(fullText,{goal:2,how:4,conclusion:4});
+  let goal=parts.goal,how=parts.how,conclusion=parts.conclusion;
+
+  if(!goal)goal=sentences.slice(0,2).join(" ");
+  if(!how){
+    const methodStart=Math.max(1,Math.floor(sentences.length*0.2));
+    const methodEnd=Math.max(methodStart+1,Math.floor(sentences.length*0.65));
+    how=sentences.slice(methodStart,methodEnd).join(" ");
+  }
+  if(!conclusion){
+    conclusion=sentences.slice(Math.max(0,sentences.length-2)).join(" ");
+  }
+
+  return {goal,how,conclusion};
+}
+
+function isPreclinicalStudy(lower){
+  const humanRe=/\b(patients?|participants|human(s)?|people|volunteers|women|men|adults?|children|infants?)\b/;
+  const preclinicalRe=/\b(mice|mouse|murine|rats?|rodents?|zebrafish|drosophila|c\.\s?elegans|xenografts?|macaques?|non-human primates?|rabbits?|piglets?|porcine|canine|feline|in vitro|cell lines?|cultured cells|cell culture|ex vivo|animal model)\b/;
+  return preclinicalRe.test(lower)&&!humanRe.test(lower);
+}
+
+const NUMBER_WORD_VALUES={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90,hundred:100,thousand:1000};
+const NUMBER_WORD_RE="(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand)";
+const NUMBER_PHRASE_RE=NUMBER_WORD_RE+"(?:[\\s-]+(?:and[\\s-]+)?"+NUMBER_WORD_RE+")*";
+
+function wordsToNumber(phrase){
+  const words=phrase.toLowerCase().replace(/-/g," ").split(/\s+/).filter(w=>w&&w!=="and");
+  let total=0,current=0;
+  for(const w of words){
+    const v=NUMBER_WORD_VALUES[w];
+    if(v===undefined)return null;
+    if(v===100)current=(current||1)*100;
+    else if(v===1000){total+=(current||1)*1000;current=0;}
+    else current+=v;
+  }
+  total+=current;
+  return total>0?total:null;
+}
+
+function extractSampleSize(raw){
+  if(!raw)return null;
+  const lower=raw.toLowerCase();
+  const isPre=isPreclinicalStudy(lower);
+  const NUM="\\d{1,3}(?:,\\d{3})+|\\d+";
+  const humanKw="participants|patients|subjects|people|individuals|adults|children|women|men|volunteers";
+  const animalKw="mice|mouse|rats?|rabbits?|monkeys?|macaques?|primates?|rodents?|zebrafish|piglets?|dogs?|pigs?";
+  const kw=isPre?animalKw:humanKw;
+  const toInt=s=>parseInt(s.replace(/,/g,""),10);
+  const candidates=[];
+
+  let re=new RegExp("\\bn\\s*=\\s*("+NUM+")","gi"),m;
+  while((m=re.exec(raw))){
+    candidates.push({n:toInt(m[1]),label:isPre?"animals or samples":"people",idx:m.index,base:3});
+  }
+
+  re=new RegExp("("+NUM+")\\s+("+kw+")\\b","gi");
+  while((m=re.exec(raw))){
+    candidates.push({n:toInt(m[1]),label:m[2].toLowerCase(),idx:m.index,base:2});
+  }
+
+  re=new RegExp("(?:enrolled|recruited|included|randomiz\\w*|randomly assigned|a total of)\\s+("+NUM+")\\b","gi");
+  while((m=re.exec(raw))){
+    candidates.push({n:toInt(m[1]),label:isPre?"animals or samples":"people",idx:m.index,base:2});
+  }
+
+  re=new RegExp("\\b("+NUMBER_PHRASE_RE+")\\s+("+kw+")\\b","gi");
+  while((m=re.exec(raw))){
+    const n=wordsToNumber(m[1]);
+    if(n)candidates.push({n,label:m[2].toLowerCase(),idx:m.index,base:2});
+  }
+
+  re=new RegExp("(?:enrolled|recruited|included|randomly assigned|a total of)\\s+("+NUMBER_PHRASE_RE+")\\b","gi");
+  while((m=re.exec(raw))){
+    const n=wordsToNumber(m[1]);
+    if(n)candidates.push({n,label:isPre?"animals or samples":"people",idx:m.index,base:2});
+  }
+
+  if(!candidates.length)return null;
+
+  const NEG=/\b(excluded|withdrew|withdrawn|dropped out|lost to follow-up|screened|declined|ineligible|discontinued|did not complete)\b/i;
+  const POS=/\b(completed|final\s+(cohort|sample|analysis)|analy[sz](?:ed|sis)|per[- ]protocol|intention-to-treat|enrolled|recruited|randomiz\w*|randomly assigned|in total)\b/i;
+
+  candidates.forEach(c=>{
+    const windowText=raw.slice(Math.max(0,c.idx-45),c.idx+45);
+    let score=c.base;
+    if(NEG.test(windowText))score-=2;
+    if(POS.test(windowText))score+=1;
+    c.score=score;
+  });
+
+  candidates.sort((a,b)=>b.score-a.score||b.n-a.n||a.idx-b.idx);
+  const best=candidates[0];
+  return {n:best.n,label:best.label};
+}
+
+function analyzeLimitations(raw,sections){
+  const lower=(raw||"").toLowerCase();
+  const notes=[];
+
+  if(sections&&sections.length){
+    const stated=sections.filter(s=>/LIMITATION/.test(s.label)).map(s=>s.text).join(" ");
+    if(stated){
+      notes.push("The authors noted their own limitation: "+stated);
+    }
+  }
+
+  const isPreclinical=isPreclinicalStudy(lower);
+
+  if(isPreclinical){
+    notes.push("This looks like a lab or animal study rather than one done in people. That's a normal, important early step in research, but results at this stage often change, or don't hold up at all, once (and if) they're tested in humans. Treat this as early-stage evidence, not something ready to act on.");
+  }
+
+  const isRCT=/randomi[sz]ed controlled trial|randomi[sz]ed,? double-blind|double[- ]blind(ed)?,? (placebo|randomi[sz]ed)/.test(lower);
+  const isObservational=/observational|cohort study|retrospective|case-control|cross-sectional/.test(lower)&&!isRCT;
+
+  if(isObservational){
+    notes.push("This looks like an observational study, not a randomized trial, so no correlation has really been proven to be causal here. It can show that two things are linked, but it can't prove one causes the other, some other difference between the groups could be the real reason. For example, studies linking red meat to heart disease often can't fully rule out that people who eat more red meat also weigh more or exercise less, and that could be driving the risk instead.");
+  }else if(isRCT){
+    notes.push("This is a randomized controlled trial, which is generally more reliable for showing cause-and-effect, since subjects were randomly assigned to groups rather than choosing for themselves.");
+  }else if(!isPreclinical){
+    notes.push("The summary doesn't make the study design fully clear, which matters a lot for how much the results can say about cause-and-effect versus a simple correlation.");
+  }
+
+  const sizeInfo=extractSampleSize(raw);
+  if(isPreclinical){
+    if(sizeInfo){
+      const n=sizeInfo.n;
+      let sizeNote=n<20?"That's a very small number, so these results could easily change with a larger group.":n<100?"That's a fairly small number for this kind of study, larger samples would give more confidence.":"That's a reasonably sized sample for this kind of study.";
+      notes.push("About "+n.toLocaleString()+" "+sizeInfo.label+" were used in this study. "+sizeNote);
+    }
+  }else{
+    if(sizeInfo){
+      const n=sizeInfo.n;
+      let sizeNote=n<50?"That's a very small sample size, so these results could easily change with a larger group and shouldn't be treated as conclusive.":n<200?"That's a fairly small sample size, so results may not hold up in a larger population.":n<1000?"That's a moderate-sized group, larger studies would give more confidence in the results.":"That's a reasonably large group, which helps make the results more reliable.";
+      notes.push("About "+n.toLocaleString()+" "+sizeInfo.label+" were studied. "+sizeNote);
+    }else{
+      notes.push("The summary doesn't clearly say how many people were studied. A small sample size is one of the most common reasons a result doesn't hold up when the study is repeated, so this is worth checking in the full paper.");
+    }
+  }
+
+  if(/\b(no control group|without (a |any )?control group|uncontrolled study|single[- ]arm)\b/.test(lower)){
+    notes.push("There doesn't appear to be a control (comparison) group, or the study only followed one group. Without something to compare against, it's harder to know whether the outcome was actually caused by the treatment being studied rather than by chance or other factors.");
+  }
+
+  if(/\b(did not (adjust|control|account) for|could not (adjust|control|account) for|residual confounding|unmeasured confound|failed to (adjust|control) for)\b/.test(lower)){
+    notes.push("The authors mention factors they couldn't fully adjust for or account for. That means other, unmeasured influences (sometimes called confounding factors) could be contributing to the results instead of, or alongside, the thing being tested.");
+  }else if(isObservational){
+    notes.push("As with most observational research, it's likely that not every factor that could affect the outcome (diet, income, other health conditions, and so on) was fully measured or controlled for, which limits how much the results can be trusted on their own.");
+  }
+
+  if(!isPreclinical&&/\bself-report|self report|questionnaire|survey(ed)?|recall bias\b/.test(lower)){
+    notes.push("Some of the data appears to be self-reported (through surveys or questionnaires), which can be affected by memory, honesty, or how a question was phrased, rather than being an objective measurement.");
+  }
+
+  const durMatch=raw.match(/(\d{1,3})[- ](day|week|month|year)s?\b/i);
+  if(durMatch){
+    const num=parseInt(durMatch[1],10);
+    const unit=durMatch[2].toLowerCase();
+    const short=(unit.startsWith("day")&&num<=30)||(unit.startsWith("week")&&num<=8)||(unit.startsWith("month")&&num<=3);
+    if(short){
+      notes.push("The study ran for about "+num+" "+unit+(num===1?"":"s")+". That's a fairly short window, so it's hard to know whether the effect lasts, or whether longer-term risks or benefits might only show up later.");
+    }
+  }
+
+  if(!isPreclinical){
+    if(/\bmen\b/.test(lower)&&!/\bwomen\b/.test(lower)){
+      notes.push("The study appears to focus only on men, so results may not apply the same way to women.");
+    }else if(/\bwomen\b/.test(lower)&&!/\bmen\b/.test(lower)){
+      notes.push("The study appears to focus only on women, so results may not apply the same way to men.");
+    }
+  }
+
+  if(/single[- ]cent(er|re)|one (hospital|clinic|institution|center|centre)/.test(lower)){
+    notes.push("This was done at a single site, so it might not generalize well to other places, populations, or healthcare settings.");
+  }
+
+  if(!notes.some(n=>/proof that one thing causes the other|proven to be causal/.test(n))){
+    notes.push("Even when a study finds a strong link between two things, that link on its own is not proof that one thing causes the other, this is one of the most common ways study results get overstated.");
+  }
+
+  return notes.slice(0,7);
+}
+
+function pickBottomLine(conclusionText){
+  const sentences=splitSentences(conclusionText);
+  if(!sentences.length)return null;
+  const numberRe=/\d/;
+  const strongResultRe=/\b(increase[ds]?|decrease[ds]?|reduce[ds]?|reduction|higher|lower|greater|significant(ly)?|associated with|improve[ds]?|no (significant )?difference|no (significant )?association|similar (rates|risk|outcomes)|more likely|less likely|risk of)\b/i;
+  const weakResultRe=/\b(found|showed|conclu|suggest|indicat|demonstrat|result)/i;
+  let best=sentences.find(s=>numberRe.test(s)&&strongResultRe.test(s));
+  if(!best)best=sentences.find(s=>strongResultRe.test(s));
+  if(!best)best=sentences.find(s=>numberRe.test(s)&&weakResultRe.test(s));
+  if(!best)best=sentences.find(s=>weakResultRe.test(s));
+  if(!best)best=sentences[0];
+  return best;
+}
+
+function renderBottomLine(conclusionRaw,level){
+  const sentence=pickBottomLine(conclusionRaw);
+  const box=$("bottomLine");
+  if(!sentence){
+    box.classList.add("hidden");
+    return;
+  }
+  $("bottomLineText").innerHTML=annotateComplexTerms(simplify(sentence,level));
+  box.classList.remove("hidden");
+}
+
+function renderLimitations(raw,sections){
+  const notes=analyzeLimitations(raw,sections);
+  $("limitsList").innerHTML=notes.map(n=>
+    '<li><span class="xBadge" aria-hidden="true">&times;</span><span>'+esc(n)+"</span></li>"
+  ).join("");
+}
+
+async function tryFetch(url,timeoutMs){
+  const ctrl=new AbortController();
+  const t=setTimeout(()=>ctrl.abort(),timeoutMs);
+  try{
+    const r=await fetch(url,{signal:ctrl.signal});
+    clearTimeout(t);
+    if(!r.ok)return null;
+    const text=await r.text();
+    if(!text||!text.includes("PubmedArticle"))return null;
+    return text;
+  }catch(e){
+    clearTimeout(t);
+    return null;
+  }
+}
+
+async function getArticle(pmid){
+  const target="https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=pubmed&id="+encodeURIComponent(pmid)+"&retmode=xml";
+  const attempts=[
+    target,
+    "https://api.allorigins.win/raw?url="+encodeURIComponent(target),
+    "https://corsproxy.io/?url="+encodeURIComponent(target),
+    "https://thingproxy.freeboard.io/fetch/"+target
+  ];
+  const settled=await Promise.allSettled(attempts.map(url=>tryFetch(url,9000)));
+  let xml=null;
+  for(const r of settled){
+    if(r.status==="fulfilled"&&r.value){xml=r.value;break;}
+  }
+  if(!xml)throw Error("Could not reach PubMed right now. Please try again in a moment.");
+  const doc=new DOMParser().parseFromString(xml,"application/xml");
+  if(doc.querySelector("parsererror"))throw Error("PubMed returned an unreadable response.");
+  const article=doc.querySelector("PubmedArticle");
+  if(!article)throw Error("No PubMed article was found for that PMID.");
+
+  const title=article.querySelector("ArticleTitle")?.textContent?.trim()||"Untitled article";
+  const journal=article.querySelector("Journal Title")?.textContent?.trim()||"";
+  const year=article.querySelector("PubDate Year")?.textContent?.trim()||article.querySelector("PubDate MedlineDate")?.textContent?.trim()||"";
+  const sections=[...article.querySelectorAll("AbstractText")].map(n=>({
+    label:(n.getAttribute("Label")||"").toUpperCase(),
+    text:n.textContent.trim()
+  })).filter(s=>s.text);
+  const abs=sections.map(s=>(s.label?s.label+": ":"")+s.text).join("\n\n");
+  if(!abs)throw Error("This PubMed record does not have a summary to translate.");
+  return {title,journal,year,abstract:abs,sections};
+}
+
+$("fetchBtn").onclick=async()=>{
+  const pmid=$("pmid").value.trim();
+  if(!/^\d+$/.test(pmid)){ $("status").textContent="Please enter a numeric PMID.";return; }
+  $("fetchBtn").disabled=true;$("status").textContent="Searching PubMed…";$("status").classList.add("loading");$("article").classList.add("hidden");
+  try{
+    current=await getArticle(pmid);
+    $("title").textContent=current.title;
+    $("meta").textContent=[current.journal,current.year,"PMID "+pmid].filter(Boolean).join(" · ");
+    $("original").innerHTML=annotateComplexTerms(current.abstract);
+
+    const split=classifyBySections(current.sections)||classifyHeuristically(current.abstract);
+    const level=$("level").value;
+    $("goal").innerHTML=annotateComplexTerms(simplify(split.goal,level)||"Not clearly stated in the summary.");
+    $("how").innerHTML=annotateComplexTerms(simplify(split.how,level)||"Not clearly stated in the summary.");
+    $("conclusion").innerHTML=annotateComplexTerms(simplify(split.conclusion,level)||"Not clearly stated in the summary.");
+    renderBottomLine(split.conclusion,level);
+
+    const size=extractSampleSize(current.abstract);
+    const sizeTag=$("sampleSizeTag");
+    if(size){
+      $("sampleSizeValue").textContent="about "+size.n.toLocaleString()+" "+size.label;
+      sizeTag.classList.remove("hidden");
+    }else{
+      sizeTag.classList.add("hidden");
+    }
+
+    renderLimitations(current.abstract,current.sections);
+
+    $("article").classList.remove("hidden");
+    $("status").textContent="Found it.";
+  }catch(e){$("status").textContent=e.message||"Something went wrong."}
+  finally{$("fetchBtn").disabled=false;$("status").classList.remove("loading")}
+};
+
+$("level").onchange=()=>{
+  if(!current)return;
+  const split=classifyBySections(current.sections)||classifyHeuristically(current.abstract);
+  const level=$("level").value;
+  $("goal").innerHTML=annotateComplexTerms(simplify(split.goal,level)||"Not clearly stated in the summary.");
+  $("how").innerHTML=annotateComplexTerms(simplify(split.how,level)||"Not clearly stated in the summary.");
+  $("conclusion").innerHTML=annotateComplexTerms(simplify(split.conclusion,level)||"Not clearly stated in the summary.");
+  renderBottomLine(split.conclusion,level);
+};
+$("pmid").onkeydown=e=>{if(e.key==="Enter")$("fetchBtn").click()};
+
+function openInfo(panelId){
+  $("infoOverlay").classList.remove("hidden");
+  $("moreBtn").setAttribute("aria-expanded","true");
+  if(panelId)switchInfoTab(panelId);
+  $("infoClose").focus();
+}
+function closeInfo(){
+  $("infoOverlay").classList.add("hidden");
+  $("moreBtn").setAttribute("aria-expanded","false");
+  $("moreBtn").focus();
+}
+function switchInfoTab(panelId){
+  document.querySelectorAll(".infoTab").forEach(btn=>{
+    const active=btn.dataset.panel===panelId;
+    btn.classList.toggle("active",active);
+    btn.setAttribute("aria-selected",active?"true":"false");
+  });
+  document.querySelectorAll(".infoPanel").forEach(panel=>{
+    panel.classList.toggle("hidden",panel.id!==panelId);
+  });
+}
+document.querySelectorAll(".infoTab").forEach(btn=>{
+  btn.onclick=()=>switchInfoTab(btn.dataset.panel);
+});
+$("moreBtn").onclick=()=>openInfo();
+$("footerExamples").onclick=()=>{
+  $("misreadDetails").open=true;
+  $("misreadData").scrollIntoView({behavior:"smooth",block:"start"});
+};
+$("footerTerms").onclick=()=>openInfo("panelTerms");
+$("footerPrivacy").onclick=()=>openInfo("panelPrivacy");
+$("infoClose").onclick=closeInfo;
+$("infoOverlay").addEventListener("click",e=>{if(e.target.id==="infoOverlay")closeInfo();});
+
+function showTermPopover(el){
+  const def=glossary[el.dataset.term];
+  if(!def)return;
+  $("termPopoverWord").textContent=el.textContent;
+  $("termPopoverDef").textContent=def;
+  const pop=$("termPopover");
+  pop.classList.remove("hidden");
+  const rect=el.getBoundingClientRect();
+  const popRect=pop.getBoundingClientRect();
+  let left=Math.min(rect.left,window.innerWidth-popRect.width-12);
+  left=Math.max(12,left);
+  let top=rect.bottom+8;
+  if(top+popRect.height>window.innerHeight-12)top=rect.top-popRect.height-8;
+  pop.style.left=left+"px";
+  pop.style.top=top+"px";
+}
+function hideTermPopover(){$("termPopover").classList.add("hidden");}
+
+document.addEventListener("click",e=>{
+  const term=e.target.closest(".term");
+  if(term){showTermPopover(term);return;}
+  if(!e.target.closest("#termPopover"))hideTermPopover();
+});
+document.addEventListener("keydown",e=>{
+  if((e.key==="Enter"||e.key===" ")&&e.target.classList&&e.target.classList.contains("term")){
+    e.preventDefault();showTermPopover(e.target);
+  }
+  if(e.key==="Escape"){
+    if(!$("infoOverlay").classList.contains("hidden"))closeInfo();
+    hideTermPopover();
+  }
+});
+</script>
+</body>
+</html>
